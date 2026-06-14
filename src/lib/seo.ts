@@ -36,6 +36,18 @@ export function localeAlternates(locale: string, path: string = "") {
   };
 }
 
+// For pages whose body is English-only (e.g. the legal text on /privacy and
+// /terms, where only the title + "view in English" notice are localized), point
+// every locale's canonical at the English URL and emit NO hreflang. This tells
+// Google the /fr and /es variants are duplicates of one English document — not
+// distinct translations — so it consolidates them onto /privacy and /terms
+// instead of flagging "Duplicate without user-selected canonical". A self-
+// canonical here is wrong: Google rejects it because the content is identical.
+// (If these pages are ever fully translated, switch them back to localeAlternates.)
+export function englishOnlyAlternates(path: string = "") {
+  return { canonical: localePath(routing.defaultLocale, path) };
+}
+
 // Serialize a JSON-LD object for injection via dangerouslySetInnerHTML.
 // Escapes the characters that could break out of the <script> element so that
 // any string value (e.g. a translated FAQ answer containing "</script>" or a

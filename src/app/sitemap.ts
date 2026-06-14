@@ -11,7 +11,7 @@ import { editorialSlugs } from "@/content/bridges";
 type ChangeFreq = "daily" | "weekly" | "monthly" | "yearly";
 type RouteDef = { path: string; changeFrequency: ChangeFreq; priority: number };
 
-// Static marketing routes.
+// Static marketing routes (localized: one entry per locale with an hreflang cluster).
 const STATIC_ROUTES: RouteDef[] = [
   { path: "", changeFrequency: "weekly", priority: 1 },
   { path: "/bridges", changeFrequency: "weekly", priority: 0.9 },
@@ -20,6 +20,12 @@ const STATIC_ROUTES: RouteDef[] = [
   { path: "/about", changeFrequency: "monthly", priority: 0.8 },
   { path: "/pricing", changeFrequency: "monthly", priority: 0.8 },
   { path: "/support", changeFrequency: "monthly", priority: 0.7 },
+];
+
+// English-only routes: the body is English in every locale, so only the English
+// URL is canonical (see englishOnlyAlternates in seo.ts). List just that one URL
+// with no hreflang — the /fr and /es variants canonicalize here and are omitted.
+const ENGLISH_ONLY_ROUTES: RouteDef[] = [
   { path: "/privacy", changeFrequency: "yearly", priority: 0.3 },
   { path: "/terms", changeFrequency: "yearly", priority: 0.3 },
 ];
@@ -66,6 +72,17 @@ export default function sitemap(): MetadataRoute.Sitemap {
         alternates: { languages },
       });
     }
+  }
+
+  // English-only pages: a single canonical (English) entry, no locale variants
+  // and no hreflang.
+  for (const route of ENGLISH_ONLY_ROUTES) {
+    sitemapEntries.push({
+      url: absUrl(routing.defaultLocale, route.path),
+      lastModified: new Date(),
+      changeFrequency: route.changeFrequency,
+      priority: route.priority,
+    });
   }
 
   return sitemapEntries;
