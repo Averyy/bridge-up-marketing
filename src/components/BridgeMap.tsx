@@ -46,11 +46,260 @@ interface BridgeMapProps {
   onRegionClear?: () => void;
 }
 
+// Icon size for map markers (28px inside 30px container)
+const MAP_CONTAINER_SIZE = 30;
+const MAP_ICON_SIZE = 28;
+const BADGE_SIZE = 12;
+
+// Markers are kept in Maps keyed by identity (bridge name / vessel MMSI) and
+// updated in place on data updates. Tearing them down and recreating them on
+// every WebSocket message detached the floating popup's reference element,
+// which made the open tooltip flash to the top-left corner (a freshly added
+// Mapbox marker isn't positioned until the next frame) and restarted every
+// marker's CSS animation.
+interface BridgeMarkerEntry {
+  marker: mapboxgl.Marker;
+  el: HTMLElement;
+  pin: HTMLDivElement;
+  data: Bridge;
+  renderedStatus: Bridge["status"];
+}
+
+interface VesselMarkerEntry {
+  marker: mapboxgl.Marker;
+  el: HTMLElement;
+  inner: HTMLDivElement;
+  data: Vessel;
+  renderedKey: string;
+  baseScale: number;
+}
+
+function toSelectedBridge(bridge: Bridge): SelectedBridge {
+  return {
+    type: "bridge",
+    name: bridge.name,
+    region: bridge.region,
+    status: bridge.status,
+    lastUpdated: bridge.lastUpdated,
+    prediction: bridge.prediction,
+    upcomingClosure: bridge.upcomingClosure,
+    futureClosures: bridge.futureClosures,
+    lng: bridge.lng,
+    lat: bridge.lat,
+  };
+}
+
+function toSelectedVessel(vessel: Vessel): SelectedVessel {
+  return {
+    type: "vessel",
+    mmsi: vessel.mmsi,
+    name: vessel.name,
+    emoji: vessel.emoji,
+    typeName: vessel.typeName,
+    speedKnots: vessel.speedKnots,
+    destination: vessel.destination,
+    dimensions: vessel.dimensions,
+    heading: vessel.heading,
+    source: vessel.source,
+    lastSeen: vessel.lastSeen,
+    lng: vessel.lng,
+    lat: vessel.lat,
+  };
+}
+
+// Draw the status icon (and closing-soon warning badge) inside a bridge pin
+function renderBridgePin(pin: HTMLDivElement, status: Bridge["status"]): void {
+  pin.innerHTML = getStatusIconSvg(status, MAP_ICON_SIZE);
+
+  // Add warning badge for closingSoon (positioned at icon's bottom-right)
+  if (status === "closingSoon") {
+    const badge = document.createElement("div");
+    badge.style.cssText = `
+      position: absolute;
+      bottom: 1px;
+      right: 1px;
+      width: ${BADGE_SIZE}px;
+      height: ${BADGE_SIZE}px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    `;
+    badge.innerHTML = getWarningBadgeSvg(BADGE_SIZE);
+    pin.appendChild(badge);
+  }
+}
+
+// Fields that affect a vessel marker's DOM; unchanged key = skip re-render
+// (also keeps the wake animation from restarting on every update)
+function vesselRenderKey(
+  vessel: Vessel,
+  isClosestToClosingSoon: boolean,
+  isClosestToClosed: boolean
+): string {
+  return `${vessel.emoji}|${vessel.speedKnots}|${vessel.heading ?? vessel.course ?? 0}|${isClosestToClosingSoon}|${isClosestToClosed}`;
+}
+
+// Render (or re-render) a vessel marker's inner circle: border, emoji with
+// heading rotation, and animated wake dots. Returns the base scale so hover
+// handlers can restore it.
+function renderVesselInner(
+  inner: HTMLDivElement,
+  vessel: Vessel,
+  isClosestToClosingSoon: boolean,
+  isClosestToClosed: boolean
+): number {
+  const isHighlighted = isClosestToClosingSoon || isClosestToClosed;
+  // Speed tiers: <0.5 knot = stationary, 0.5-2 = slow, 2-4 = moderate, 4+ = fast
+  const isMoving = vessel.speedKnots >= 0.5;
+  // Boats closest to closing-soon or closed bridges stay fully visible (likely waiting)
+  const isActive = isMoving || isHighlighted;
+
+  // Border style: dashed yellow for closing-soon (priority), dashed red for closed
+  let borderStyle = "1px solid rgba(255, 255, 255, 0.15)";
+  if (isClosestToClosingSoon) {
+    borderStyle = "1px dashed #FBBF24"; // Dashed yellow
+  } else if (isClosestToClosed) {
+    borderStyle = "1px dashed #EF4444"; // Dashed red
+  }
+
+  inner.style.cssText = `
+    width: 26px;
+    height: 26px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #000;
+    border: ${borderStyle};
+    border-radius: 50%;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+    transition: transform 0.15s ease;
+    position: relative;
+    opacity: ${isActive ? 1 : 0.7};
+    transform: scale(${isActive ? 1 : 0.85});
+  `;
+  inner.replaceChildren();
+
+  // EMOJI DIRECTION:
+  // Emojis face LEFT (270°/West) by default
+  // AIS heading: 0° = North, 90° = East, 180° = South, 270° = West
+  // When heading is on the right side (1°-179°), we flip horizontally to avoid upside-down emoji
+  const heading = vessel.heading ?? vessel.course ?? 0;
+
+  // Right side of compass (heading toward East) - flip emoji and adjust rotation
+  const isRightSide = heading > 0 && heading < 180;
+  const scaleX = isRightSide ? -1 : 1;
+  // Flipped emoji faces right, so rotation = heading - 90
+  // Non-flipped emoji faces left, so rotation = heading + 90
+  const emojiRotation = isRightSide ? heading - 90 : heading + 90;
+
+  const emojiEl = document.createElement("span");
+  emojiEl.textContent = vessel.emoji;
+  // Order matters: rotate() then scaleX() means flip happens first, then rotation
+  // This ensures rotation behaves normally on the already-flipped emoji
+  emojiEl.style.cssText = `
+    display: block;
+    font-size: 12px;
+    line-height: 1;
+    transform: rotate(${emojiRotation}deg) scaleX(${scaleX});
+    position: relative;
+    z-index: 2;
+  `;
+  inner.appendChild(emojiEl);
+
+  // WAKE DIRECTION:
+  // Wake appears BEHIND the boat (opposite to travel direction)
+  // Boat travels toward heading H, wake trails at H + 180°
+  // Convert to CSS coordinates: 0° = right, 90° = down
+  // CSS angle = compass angle - 90° (since CSS 0° is East, compass 0° is North)
+  // Wake CSS angle = (heading + 180) - 90 = heading + 90
+  //
+  // Speed tiers for wake dots:
+  // < 0.5 knot: no wake (stationary)
+  // 0.5-2 knots: 1 dot
+  // 2-4 knots: 2 dots
+  // 4+ knots: 3 dots
+  if (isMoving) {
+    const wakeCssAngle = (heading + 90) * Math.PI / 180;
+    const speed = vessel.speedKnots;
+    const wakeDots = speed >= 4 ? 3 : speed >= 2 ? 2 : 1;
+    // Faster boats = faster animation (1.2s slow, 0.9s medium, 0.6s fast)
+    const animDuration = speed >= 4 ? 0.6 : speed >= 2 ? 0.9 : 1.2;
+    const animDelay2 = animDuration * 0.3; // Stagger at ~30% of duration
+    const animDelay3 = animDuration * 0.6; // Stagger at ~60% of duration
+
+    // First wake dot (closest to boat)
+    const wakeX1 = Math.cos(wakeCssAngle) * 12;
+    const wakeY1 = Math.sin(wakeCssAngle) * 12;
+    const wake1 = document.createElement("div");
+    wake1.className = "vessel-wake";
+    wake1.style.cssText = `
+      position: absolute;
+      width: 5px;
+      height: 5px;
+      background: rgba(120, 180, 255, 0.9);
+      border-radius: 50%;
+      top: 50%;
+      left: 50%;
+      transform: translate(calc(-50% + ${wakeX1}px), calc(-50% + ${wakeY1}px));
+      animation: vesselWake ${animDuration}s ease-out infinite;
+      z-index: 1;
+      pointer-events: none;
+    `;
+    inner.appendChild(wake1);
+
+    // Second wake dot (medium distance)
+    if (wakeDots >= 2) {
+      const wakeX2 = Math.cos(wakeCssAngle) * 17;
+      const wakeY2 = Math.sin(wakeCssAngle) * 17;
+      const wake2 = document.createElement("div");
+      wake2.className = "vessel-wake";
+      wake2.style.cssText = `
+        position: absolute;
+        width: 4px;
+        height: 4px;
+        background: rgba(120, 180, 255, 0.7);
+        border-radius: 50%;
+        top: 50%;
+        left: 50%;
+        transform: translate(calc(-50% + ${wakeX2}px), calc(-50% + ${wakeY2}px));
+        animation: vesselWake ${animDuration}s ease-out infinite ${animDelay2}s;
+        z-index: 1;
+        pointer-events: none;
+      `;
+      inner.appendChild(wake2);
+    }
+
+    // Third wake dot (furthest from boat)
+    if (wakeDots >= 3) {
+      const wakeX3 = Math.cos(wakeCssAngle) * 22;
+      const wakeY3 = Math.sin(wakeCssAngle) * 22;
+      const wake3 = document.createElement("div");
+      wake3.className = "vessel-wake";
+      wake3.style.cssText = `
+        position: absolute;
+        width: 3px;
+        height: 3px;
+        background: rgba(120, 180, 255, 0.5);
+        border-radius: 50%;
+        top: 50%;
+        left: 50%;
+        transform: translate(calc(-50% + ${wakeX3}px), calc(-50% + ${wakeY3}px));
+        animation: vesselWake ${animDuration}s ease-out infinite ${animDelay3}s;
+        z-index: 1;
+        pointer-events: none;
+      `;
+      inner.appendChild(wake3);
+    }
+  }
+
+  return isActive ? 1 : 0.85;
+}
+
 export default function BridgeMap({ focusedRegion, onRegionClear }: BridgeMapProps) {
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<mapboxgl.Map | null>(null);
-  const bridgeMarkersRef = useRef<mapboxgl.Marker[]>([]);
-  const vesselMarkersRef = useRef<mapboxgl.Marker[]>([]);
+  const bridgeMarkersRef = useRef<Map<string, BridgeMarkerEntry>>(new Map());
+  const vesselMarkersRef = useRef<Map<number, VesselMarkerEntry>>(new Map());
   const lastAppliedRegionRef = useRef<string | null>(null);
   const isProgrammaticMoveRef = useRef(false);
   const onRegionClearRef = useRef(onRegionClear);
@@ -246,46 +495,55 @@ export default function BridgeMap({ focusedRegion, onRegionClear }: BridgeMapPro
       });
     });
 
+    const bridgeMarkers = bridgeMarkersRef.current;
+    const vesselMarkers = vesselMarkersRef.current;
     return () => {
-      bridgeMarkersRef.current.forEach((m) => m.remove());
-      bridgeMarkersRef.current = [];
-      vesselMarkersRef.current.forEach((m) => m.remove());
-      vesselMarkersRef.current = [];
+      bridgeMarkers.forEach((entry) => entry.marker.remove());
+      bridgeMarkers.clear();
+      vesselMarkers.forEach((entry) => entry.marker.remove());
+      vesselMarkers.clear();
       map.current?.remove();
       map.current = null;
     };
   }, [refs]);
 
-  // Create/update bridge markers when bridges data changes
+  // Create/update bridge markers in place when bridges data changes.
+  // Existing markers are reused (keyed by bridge name) so an open popup's
+  // reference element never detaches from the DOM.
   useEffect(() => {
-    if (!map.current || !mapLoaded || bridges.length === 0) return;
+    if (!map.current || !mapLoaded) return;
 
-    // Check if selected bridge still exists in new data before clearing
-    // Only close popup if selected bridge was removed
-    if (bridgeMarkersRef.current.length > 0 && selectedItem?.type === "bridge") {
-      const selectedBridgeExists = bridges.some(b => b.name === selectedItem.name);
-      if (!selectedBridgeExists) {
-        setSelectedItem(null);
-        refs.setReference(null);
-        isClickPinnedRef.current = false;
-        selectedMarkerRef.current = null;
-      }
+    const entries = bridgeMarkersRef.current;
+
+    // Close popup if the selected bridge no longer exists in the new data
+    if (selectedItem?.type === "bridge" && bridges.length > 0 && !bridges.some(b => b.name === selectedItem.name)) {
+      setSelectedItem(null);
+      refs.setReference(null);
+      isClickPinnedRef.current = false;
+      selectedMarkerRef.current = null;
     }
 
-    // Clear existing bridge markers
-    bridgeMarkersRef.current.forEach((m) => m.remove());
-    bridgeMarkersRef.current = [];
+    const seen = new Set<string>();
 
-    // Icon size for map markers (28px inside 30px container)
-    const MAP_CONTAINER_SIZE = 30;
-    const MAP_ICON_SIZE = 28;
-    const BADGE_SIZE = 12;
-
-    // Track element to bridge name mapping for popup re-anchoring
-    const bridgeElementMap = new Map<string, HTMLElement>();
-
-    // Create markers for each bridge
     bridges.forEach((bridge: Bridge) => {
+      seen.add(bridge.name);
+
+      const existing = entries.get(bridge.name);
+      if (existing) {
+        // Update in place: refresh handler data, redraw the icon only when
+        // the status changed, move the marker only if coordinates changed
+        existing.data = bridge;
+        if (existing.renderedStatus !== bridge.status) {
+          renderBridgePin(existing.pin, bridge.status);
+          existing.renderedStatus = bridge.status;
+        }
+        const pos = existing.marker.getLngLat();
+        if (pos.lng !== bridge.lng || pos.lat !== bridge.lat) {
+          existing.marker.setLngLat([bridge.lng, bridge.lat]);
+        }
+        return;
+      }
+
       const el = document.createElement("div");
       el.className = "bridge-marker-wrapper";
       el.style.cssText = `
@@ -312,30 +570,8 @@ export default function BridgeMap({ focusedRegion, onRegionClear }: BridgeMapPro
         position: relative;
       `;
 
-      // Add the status icon using shared icon utility
-      pin.innerHTML = getStatusIconSvg(bridge.status, MAP_ICON_SIZE);
-
-      // Add warning badge for closingSoon (positioned at icon's bottom-right)
-      if (bridge.status === "closingSoon") {
-        const badge = document.createElement("div");
-        badge.style.cssText = `
-          position: absolute;
-          bottom: 1px;
-          right: 1px;
-          width: ${BADGE_SIZE}px;
-          height: ${BADGE_SIZE}px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-        `;
-        badge.innerHTML = getWarningBadgeSvg(BADGE_SIZE);
-        pin.appendChild(badge);
-      }
-
+      renderBridgePin(pin, bridge.status);
       el.appendChild(pin);
-
-      // Track element for popup re-anchoring
-      bridgeElementMap.set(bridge.name, el);
 
       // Hover animation matching vessel markers (scale 1.3 with increased drop shadow)
       el.addEventListener("mouseenter", () => {
@@ -362,6 +598,10 @@ export default function BridgeMap({ focusedRegion, onRegionClear }: BridgeMapPro
       // Store original z-index for restoration
       markerEl.dataset.originalZIndex = "2";
 
+      // Entry is shared with the handlers below so they always read the
+      // latest bridge data, not the values from when the marker was created
+      const entry: BridgeMarkerEntry = { marker, el, pin, data: bridge, renderedStatus: bridge.status };
+
       // Click handler - toggle behavior for mobile support
       el.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -382,18 +622,7 @@ export default function BridgeMap({ focusedRegion, onRegionClear }: BridgeMapPro
           isClickPinnedRef.current = true; // Mark as click-opened
           selectedMarkerRef.current = el;
           markerEl.style.zIndex = "10"; // Bring to front
-          setSelectedItem({
-            type: "bridge",
-            name: bridge.name,
-            region: bridge.region,
-            status: bridge.status,
-            lastUpdated: bridge.lastUpdated,
-            prediction: bridge.prediction,
-            upcomingClosure: bridge.upcomingClosure,
-            futureClosures: bridge.futureClosures,
-            lng: bridge.lng,
-            lat: bridge.lat,
-          });
+          setSelectedItem(toSelectedBridge(entry.data));
         }
       });
 
@@ -408,18 +637,7 @@ export default function BridgeMap({ focusedRegion, onRegionClear }: BridgeMapPro
         if (!isClickPinnedRef.current || selectedMarkerRef.current === el) {
           refs.setReference(el);
           selectedMarkerRef.current = el;
-          setSelectedItem({
-            type: "bridge",
-            name: bridge.name,
-            region: bridge.region,
-            status: bridge.status,
-            lastUpdated: bridge.lastUpdated,
-            prediction: bridge.prediction,
-            upcomingClosure: bridge.upcomingClosure,
-            futureClosures: bridge.futureClosures,
-            lng: bridge.lng,
-            lat: bridge.lat,
-          });
+          setSelectedItem(toSelectedBridge(entry.data));
         }
       });
 
@@ -442,54 +660,67 @@ export default function BridgeMap({ focusedRegion, onRegionClear }: BridgeMapPro
         }
       });
 
-      bridgeMarkersRef.current.push(marker);
+      entries.set(bridge.name, entry);
     });
 
-    // Re-anchor popup to new marker element if a bridge was selected
-    if (selectedItem?.type === "bridge" && isClickPinnedRef.current) {
-      const newEl = bridgeElementMap.get(selectedItem.name);
-      if (newEl) {
-        refs.setReference(newEl);
-        selectedMarkerRef.current = newEl;
-        // Update z-index to keep selected marker on top
-        const markerEl = newEl.closest('.mapboxgl-marker') as HTMLElement;
-        if (markerEl) markerEl.style.zIndex = "10";
-      }
+    // Remove markers for bridges that disappeared from the data (skip when
+    // the update is empty — likely an upstream hiccup, keep last known state)
+    if (bridges.length > 0) {
+      entries.forEach((entry, name) => {
+        if (!seen.has(name)) {
+          entry.marker.remove();
+          entries.delete(name);
+        }
+      });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- selectedItem checked via ref pattern to avoid infinite loop
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- selectedItem intentionally excluded: only re-checked when data updates
   }, [bridges, mapLoaded, refs]);
 
-  // Create/update vessel markers when vessels data changes
+  // Create/update vessel markers in place when vessels data changes.
+  // Existing markers are reused (keyed by MMSI) so an open popup's reference
+  // element never detaches and wake animations don't restart every update.
   useEffect(() => {
     if (!map.current || !mapLoaded) return;
 
-    // Check if selected vessel still exists in new data before clearing
-    // Only close popup if selected vessel was removed (by mmsi)
-    if (vesselMarkersRef.current.length > 0 && selectedItem?.type === "vessel") {
-      const selectedVesselExists = vessels.some(v => v.mmsi === selectedItem.mmsi);
-      if (!selectedVesselExists) {
-        setSelectedItem(null);
-        refs.setReference(null);
-        isClickPinnedRef.current = false;
-        selectedMarkerRef.current = null;
-      }
+    const entries = vesselMarkersRef.current;
+
+    // Close popup if the selected vessel no longer exists in the new data
+    if (selectedItem?.type === "vessel" && !vessels.some(v => v.mmsi === selectedItem.mmsi)) {
+      setSelectedItem(null);
+      refs.setReference(null);
+      isClickPinnedRef.current = false;
+      selectedMarkerRef.current = null;
     }
-
-    // Clear existing vessel markers
-    vesselMarkersRef.current.forEach((m) => m.remove());
-    vesselMarkersRef.current = [];
-
-    // If no vessels, nothing to render (not an error)
-    if (vessels.length === 0) return;
 
     // Get responsible vessels from backend-provided data
     const { closingSoon: closingSoonIds, closed: closedIds } = getResponsibleVesselIds();
 
-    // Track element to vessel mmsi mapping for popup re-anchoring
-    const vesselElementMap = new Map<number, HTMLElement>();
+    const seen = new Set<number>();
 
-    // Create markers for each vessel
     vessels.forEach((vessel: Vessel) => {
+      seen.add(vessel.mmsi);
+
+      // Check if this vessel is closest to a closing-soon or closed bridge
+      const isClosestToClosingSoon = closingSoonIds.has(vessel.mmsi);
+      const isClosestToClosed = closedIds.has(vessel.mmsi);
+      const renderedKey = vesselRenderKey(vessel, isClosestToClosingSoon, isClosestToClosed);
+
+      const existing = entries.get(vessel.mmsi);
+      if (existing) {
+        // Update in place: refresh handler data, redraw the inner circle only
+        // when a visual field changed, move the marker if it moved
+        existing.data = vessel;
+        if (existing.renderedKey !== renderedKey) {
+          existing.baseScale = renderVesselInner(existing.inner, vessel, isClosestToClosingSoon, isClosestToClosed);
+          existing.renderedKey = renderedKey;
+        }
+        const pos = existing.marker.getLngLat();
+        if (pos.lng !== vessel.lng || pos.lat !== vessel.lat) {
+          existing.marker.setLngLat([vessel.lng, vessel.lat]);
+        }
+        return;
+      }
+
       const el = document.createElement("div");
       el.className = "vessel-marker-wrapper";
       el.style.cssText = `
@@ -498,168 +729,10 @@ export default function BridgeMap({ focusedRegion, onRegionClear }: BridgeMapPro
         cursor: pointer;
       `;
 
-      // Check if this vessel is closest to a closing-soon or closed bridge
-      const isClosestToClosingSoon = closingSoonIds.has(vessel.mmsi);
-      const isClosestToClosed = closedIds.has(vessel.mmsi);
-      const isHighlighted = isClosestToClosingSoon || isClosestToClosed;
-
       // Inner container for styling (don't transform the wrapper - Mapbox uses it for positioning)
       const inner = document.createElement("div");
-      // Speed tiers: <0.5 knot = stationary, 0.5-2 = slow, 2-4 = moderate, 4+ = fast
-      const isMoving = vessel.speedKnots >= 0.5;
-      // Boats closest to closing-soon or closed bridges stay fully visible (likely waiting)
-      const isActive = isMoving || isHighlighted;
-
-      // Border style: dashed yellow for closing-soon (priority), dashed red for closed
-      let borderStyle = "1px solid rgba(255, 255, 255, 0.15)";
-      if (isClosestToClosingSoon) {
-        borderStyle = "1px dashed #FBBF24"; // Dashed yellow
-      } else if (isClosestToClosed) {
-        borderStyle = "1px dashed #EF4444"; // Dashed red
-      }
-
-      inner.style.cssText = `
-        width: 26px;
-        height: 26px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        background: #000;
-        border: ${borderStyle};
-        border-radius: 50%;
-        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
-        transition: transform 0.15s ease;
-        position: relative;
-        opacity: ${isActive ? 1 : 0.7};
-        transform: scale(${isActive ? 1 : 0.85});
-      `;
-
-      // EMOJI DIRECTION:
-      // Emojis face LEFT (270°/West) by default
-      // AIS heading: 0° = North, 90° = East, 180° = South, 270° = West
-      // When heading is on the right side (1°-179°), we flip horizontally to avoid upside-down emoji
-      const heading = vessel.heading ?? vessel.course ?? 0;
-
-      // Right side of compass (heading toward East) - flip emoji and adjust rotation
-      const isRightSide = heading > 0 && heading < 180;
-      const scaleX = isRightSide ? -1 : 1;
-      // Flipped emoji faces right, so rotation = heading - 90
-      // Non-flipped emoji faces left, so rotation = heading + 90
-      const emojiRotation = isRightSide ? heading - 90 : heading + 90;
-
-      const emojiEl = document.createElement("span");
-      emojiEl.textContent = vessel.emoji;
-      // Order matters: rotate() then scaleX() means flip happens first, then rotation
-      // This ensures rotation behaves normally on the already-flipped emoji
-      emojiEl.style.cssText = `
-        display: block;
-        font-size: 12px;
-        line-height: 1;
-        transform: rotate(${emojiRotation}deg) scaleX(${scaleX});
-        position: relative;
-        z-index: 2;
-      `;
-      inner.appendChild(emojiEl);
-
-      // WAKE DIRECTION:
-      // Wake appears BEHIND the boat (opposite to travel direction)
-      // Boat travels toward heading H, wake trails at H + 180°
-      // Convert to CSS coordinates: 0° = right, 90° = down
-      // CSS angle = compass angle - 90° (since CSS 0° is East, compass 0° is North)
-      // Wake CSS angle = (heading + 180) - 90 = heading + 90
-      //
-      // Speed tiers for wake dots:
-      // < 0.5 knot: no wake (stationary)
-      // 0.5-2 knots: 1 dot
-      // 2-4 knots: 2 dots
-      // 4+ knots: 3 dots
-      if (isMoving) {
-        const wakeCssAngle = (heading + 90) * Math.PI / 180;
-        const speed = vessel.speedKnots;
-        const wakeDots = speed >= 4 ? 3 : speed >= 2 ? 2 : 1;
-        // Faster boats = faster animation (1.2s slow, 0.9s medium, 0.6s fast)
-        const animDuration = speed >= 4 ? 0.6 : speed >= 2 ? 0.9 : 1.2;
-        const animDelay2 = animDuration * 0.3; // Stagger at ~30% of duration
-        const animDelay3 = animDuration * 0.6; // Stagger at ~60% of duration
-
-        // First wake dot (closest to boat)
-        const wakeX1 = Math.cos(wakeCssAngle) * 12;
-        const wakeY1 = Math.sin(wakeCssAngle) * 12;
-        const wake1 = document.createElement("div");
-        wake1.className = "vessel-wake";
-        wake1.style.cssText = `
-          position: absolute;
-          width: 5px;
-          height: 5px;
-          background: rgba(120, 180, 255, 0.9);
-          border-radius: 50%;
-          top: 50%;
-          left: 50%;
-          transform: translate(calc(-50% + ${wakeX1}px), calc(-50% + ${wakeY1}px));
-          animation: vesselWake ${animDuration}s ease-out infinite;
-          z-index: 1;
-          pointer-events: none;
-        `;
-        inner.appendChild(wake1);
-
-        // Second wake dot (medium distance)
-        if (wakeDots >= 2) {
-          const wakeX2 = Math.cos(wakeCssAngle) * 17;
-          const wakeY2 = Math.sin(wakeCssAngle) * 17;
-          const wake2 = document.createElement("div");
-          wake2.className = "vessel-wake";
-          wake2.style.cssText = `
-            position: absolute;
-            width: 4px;
-            height: 4px;
-            background: rgba(120, 180, 255, 0.7);
-            border-radius: 50%;
-            top: 50%;
-            left: 50%;
-            transform: translate(calc(-50% + ${wakeX2}px), calc(-50% + ${wakeY2}px));
-            animation: vesselWake ${animDuration}s ease-out infinite ${animDelay2}s;
-            z-index: 1;
-            pointer-events: none;
-          `;
-          inner.appendChild(wake2);
-        }
-
-        // Third wake dot (furthest from boat)
-        if (wakeDots >= 3) {
-          const wakeX3 = Math.cos(wakeCssAngle) * 22;
-          const wakeY3 = Math.sin(wakeCssAngle) * 22;
-          const wake3 = document.createElement("div");
-          wake3.className = "vessel-wake";
-          wake3.style.cssText = `
-            position: absolute;
-            width: 3px;
-            height: 3px;
-            background: rgba(120, 180, 255, 0.5);
-            border-radius: 50%;
-            top: 50%;
-            left: 50%;
-            transform: translate(calc(-50% + ${wakeX3}px), calc(-50% + ${wakeY3}px));
-            animation: vesselWake ${animDuration}s ease-out infinite ${animDelay3}s;
-            z-index: 1;
-            pointer-events: none;
-          `;
-          inner.appendChild(wake3);
-        }
-      }
-
+      const baseScale = renderVesselInner(inner, vessel, isClosestToClosingSoon, isClosestToClosed);
       el.appendChild(inner);
-
-      // Track element for popup re-anchoring
-      vesselElementMap.set(vessel.mmsi, el);
-
-      const baseScale = isActive ? 1 : 0.85;
-      el.addEventListener("mouseenter", () => {
-        inner.style.transform = `scale(${baseScale * 1.3})`;
-      });
-
-      el.addEventListener("mouseleave", () => {
-        inner.style.transform = `scale(${baseScale})`;
-      });
 
       // Create marker - vessels have lower z-index than bridges
       const marker = new mapboxgl.Marker({
@@ -675,6 +748,18 @@ export default function BridgeMap({ focusedRegion, onRegionClear }: BridgeMapPro
 
       // Store original z-index for restoration
       markerEl.dataset.originalZIndex = "1";
+
+      // Entry is shared with the handlers below so they always read the
+      // latest vessel data, not the values from when the marker was created
+      const entry: VesselMarkerEntry = { marker, el, inner, data: vessel, renderedKey, baseScale };
+
+      el.addEventListener("mouseenter", () => {
+        inner.style.transform = `scale(${entry.baseScale * 1.3})`;
+      });
+
+      el.addEventListener("mouseleave", () => {
+        inner.style.transform = `scale(${entry.baseScale})`;
+      });
 
       // Click handler - toggle behavior for mobile support
       el.addEventListener("click", (e) => {
@@ -696,21 +781,7 @@ export default function BridgeMap({ focusedRegion, onRegionClear }: BridgeMapPro
           isClickPinnedRef.current = true; // Mark as click-opened
           selectedMarkerRef.current = el;
           markerEl.style.zIndex = "10"; // Bring to front
-          setSelectedItem({
-            type: "vessel",
-            mmsi: vessel.mmsi,
-            name: vessel.name,
-            emoji: vessel.emoji,
-            typeName: vessel.typeName,
-            speedKnots: vessel.speedKnots,
-            destination: vessel.destination,
-            dimensions: vessel.dimensions,
-            heading: vessel.heading,
-            source: vessel.source,
-            lastSeen: vessel.lastSeen,
-            lng: vessel.lng,
-            lat: vessel.lat,
-          });
+          setSelectedItem(toSelectedVessel(entry.data));
         }
       });
 
@@ -725,21 +796,7 @@ export default function BridgeMap({ focusedRegion, onRegionClear }: BridgeMapPro
         if (!isClickPinnedRef.current || selectedMarkerRef.current === el) {
           refs.setReference(el);
           selectedMarkerRef.current = el;
-          setSelectedItem({
-            type: "vessel",
-            mmsi: vessel.mmsi,
-            name: vessel.name,
-            emoji: vessel.emoji,
-            typeName: vessel.typeName,
-            speedKnots: vessel.speedKnots,
-            destination: vessel.destination,
-            dimensions: vessel.dimensions,
-            heading: vessel.heading,
-            source: vessel.source,
-            lastSeen: vessel.lastSeen,
-            lng: vessel.lng,
-            lat: vessel.lat,
-          });
+          setSelectedItem(toSelectedVessel(entry.data));
         }
       });
 
@@ -762,21 +819,18 @@ export default function BridgeMap({ focusedRegion, onRegionClear }: BridgeMapPro
         }
       });
 
-      vesselMarkersRef.current.push(marker);
+      entries.set(vessel.mmsi, entry);
     });
 
-    // Re-anchor popup to new marker element if a vessel was selected
-    if (selectedItem?.type === "vessel" && isClickPinnedRef.current) {
-      const newEl = vesselElementMap.get(selectedItem.mmsi);
-      if (newEl) {
-        refs.setReference(newEl);
-        selectedMarkerRef.current = newEl;
-        // Update z-index to keep selected marker on top
-        const markerEl = newEl.closest('.mapboxgl-marker') as HTMLElement;
-        if (markerEl) markerEl.style.zIndex = "10";
+    // Remove markers for vessels that disappeared from the data
+    // (an empty vessels list is legitimate - no boats in range)
+    entries.forEach((entry, mmsi) => {
+      if (!seen.has(mmsi)) {
+        entry.marker.remove();
+        entries.delete(mmsi);
       }
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- selectedItem checked via ref pattern to avoid infinite loop
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- selectedItem intentionally excluded: only re-checked when data updates
   }, [vessels, mapLoaded, getResponsibleVesselIds, refs]);
 
   // Update selected bridge popup with fresh data when bridges update
