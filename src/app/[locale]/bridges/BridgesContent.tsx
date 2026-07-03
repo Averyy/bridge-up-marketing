@@ -155,7 +155,9 @@ export default function BridgesContent() {
   return (
     <>
       <Header forceScrolled />
-      <main className="fixed inset-0 bg-[var(--dark-bg)] overflow-hidden">
+      {/* Full-viewport map in normal flow (not fixed) so the crawlable directory
+          section and footer below it are reachable by scrolling. */}
+      <main className="relative h-dvh bg-[var(--dark-bg)] overflow-hidden">
         <Suspense
           fallback={
             <div className="w-full h-full bg-[#0a0a0a] flex items-center justify-center">

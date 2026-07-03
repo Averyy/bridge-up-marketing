@@ -51,6 +51,11 @@ function bridgeRoutes(): RouteDef[] {
   return routes;
 }
 
+// No lastModified on any entry: Google only uses <lastmod> when it's "consistently
+// and verifiably accurate", and we don't track real per-page content dates — a
+// build-time `new Date()` stamps every URL as freshly modified on each deploy,
+// which gets the field (and the sitemap's credibility) ignored. Omit it rather
+// than lie.
 export default function sitemap(): MetadataRoute.Sitemap {
   const routes = [...STATIC_ROUTES, ...bridgeRoutes()];
   const sitemapEntries: MetadataRoute.Sitemap = [];
@@ -66,7 +71,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     for (const locale of locales) {
       sitemapEntries.push({
         url: absUrl(locale, route.path),
-        lastModified: new Date(),
         changeFrequency: route.changeFrequency,
         priority: route.priority,
         alternates: { languages },
@@ -79,7 +83,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
   for (const route of ENGLISH_ONLY_ROUTES) {
     sitemapEntries.push({
       url: absUrl(routing.defaultLocale, route.path),
-      lastModified: new Date(),
       changeFrequency: route.changeFrequency,
       priority: route.priority,
     });

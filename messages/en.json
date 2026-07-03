@@ -209,7 +209,12 @@
     "vesselDest": "Dest",
     "vesselSize": "Size",
     "secondsAgo": "{seconds}s ago",
-    "closures": "Closures"
+    "closures": "Closures",
+    "directoryTitle": "Bridges on the map",
+    "directoryBody1": "Bridge Up tracks St. Lawrence Seaway lift bridges in real time: every monitored crossing on the Welland Canal in St. Catharines and Port Colborne, plus the Montréal-area bridges on the South Shore and Beauharnois canals near Salaberry-de-Valleyfield.",
+    "directoryBody2": "Tap a marker for live status, or browse the region and per-bridge pages for typical closure durations, traffic tips, and history.",
+    "directoryWellandLink": "Welland Canal bridge status",
+    "directoryListLink": "All monitored bridges"
   },
   "legal": {
     "englishOnlyNotice": "This document is available in English only for legal accuracy.",
