@@ -784,9 +784,11 @@ export default function BridgeMap({ focusedRegion, onRegionClear }: BridgeMapPro
 
       const el = document.createElement("div");
       el.className = "vessel-marker-wrapper";
+      // Must match the inner circle's 26px so anchor:"center" pins the
+      // circle's center (and the popup anchor) to the vessel's coordinate
       el.style.cssText = `
-        width: 20px;
-        height: 20px;
+        width: 26px;
+        height: 26px;
         cursor: pointer;
       `;
 
