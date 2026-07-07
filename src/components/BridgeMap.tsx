@@ -139,6 +139,44 @@ function vesselRenderKey(
   return `${vessel.emoji}|${vessel.speedKnots}|${vessel.heading ?? vessel.course ?? 0}|${isClosestToClosingSoon}|${isClosestToClosed}`;
 }
 
+// Firefox (Gecko) misplaces color emoji glyphs under CSS transforms: the
+// glyph bitmap's bearing is not transformed together with the text box, so a
+// rotated/flipped emoji drifts out of the marker circle in an angle-dependent
+// direction (Chrome/Safari transform the final glyph raster and are fine).
+// Pre-rendering the glyph to an ink-centered bitmap once and transforming the
+// <img> instead renders identically in all engines.
+const vesselEmojiImageCache = new Map<string, { url: string; aspect: number }>();
+
+function getVesselEmojiImage(emoji: string): { url: string; aspect: number } | null {
+  const cached = vesselEmojiImageCache.get(emoji);
+  if (cached) return cached;
+
+  const font = '64px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+  const canvas = document.createElement("canvas");
+  const measureCtx = canvas.getContext("2d");
+  if (!measureCtx) return null;
+  measureCtx.font = font;
+  const metrics = measureCtx.measureText(emoji);
+  const inkWidth = Math.ceil(metrics.actualBoundingBoxLeft + metrics.actualBoundingBoxRight);
+  const inkHeight = Math.ceil(metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent);
+  if (!(inkWidth > 0) || !(inkHeight > 0)) return null;
+
+  // Size the canvas to the glyph's ink bounds so the visible pixels are
+  // exactly centered — the em box is not (that off-center ink is what made
+  // the Firefox misplacement so visible).
+  const pad = 2;
+  canvas.width = inkWidth + pad * 2;
+  canvas.height = inkHeight + pad * 2;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+  ctx.font = font; // resizing the canvas resets its state
+  ctx.fillText(emoji, pad + metrics.actualBoundingBoxLeft, pad + metrics.actualBoundingBoxAscent);
+
+  const entry = { url: canvas.toDataURL(), aspect: canvas.width / canvas.height };
+  vesselEmojiImageCache.set(emoji, entry);
+  return entry;
+}
+
 // Render (or re-render) a vessel marker's inner circle: border, emoji with
 // heading rotation, and animated wake dots. Returns the base scale so hover
 // handlers can restore it.
@@ -192,19 +230,42 @@ function renderVesselInner(
   // Non-flipped emoji faces left, so rotation = heading + 90
   const emojiRotation = isRightSide ? heading - 90 : heading + 90;
 
-  const emojiEl = document.createElement("span");
-  emojiEl.textContent = vessel.emoji;
   // Order matters: rotate() then scaleX() means flip happens first, then rotation
   // This ensures rotation behaves normally on the already-flipped emoji
-  emojiEl.style.cssText = `
-    display: block;
-    font-size: 12px;
-    line-height: 1;
-    transform: rotate(${emojiRotation}deg) scaleX(${scaleX});
-    position: relative;
-    z-index: 2;
-  `;
-  inner.appendChild(emojiEl);
+  const emojiImage = getVesselEmojiImage(vessel.emoji);
+  if (emojiImage) {
+    // 16px matches the ink size the 12px text glyph had
+    const size = 16;
+    const width = emojiImage.aspect >= 1 ? size : size * emojiImage.aspect;
+    const height = emojiImage.aspect >= 1 ? size / emojiImage.aspect : size;
+    const emojiEl = document.createElement("img");
+    emojiEl.src = emojiImage.url;
+    emojiEl.alt = vessel.typeName ?? "";
+    emojiEl.draggable = false;
+    emojiEl.style.cssText = `
+      width: ${width.toFixed(1)}px;
+      height: ${height.toFixed(1)}px;
+      display: block;
+      transform: rotate(${emojiRotation}deg) scaleX(${scaleX});
+      position: relative;
+      z-index: 2;
+      pointer-events: none;
+    `;
+    inner.appendChild(emojiEl);
+  } else {
+    // Fallback: plain text glyph (previous behavior)
+    const emojiEl = document.createElement("span");
+    emojiEl.textContent = vessel.emoji;
+    emojiEl.style.cssText = `
+      display: block;
+      font-size: 12px;
+      line-height: 1;
+      transform: rotate(${emojiRotation}deg) scaleX(${scaleX});
+      position: relative;
+      z-index: 2;
+    `;
+    inner.appendChild(emojiEl);
+  }
 
   // WAKE DIRECTION:
   // Wake appears BEHIND the boat (opposite to travel direction)
