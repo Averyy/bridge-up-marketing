@@ -126,6 +126,24 @@ export default async function WellandCanalPage({ params }: Props) {
             ))}
           </div>
 
+          <section className="mt-10">
+            <h2 className="text-xl font-semibold">{t("cascadeTitle")}</h2>
+            <p className="mt-3 leading-relaxed text-white/70">{t("cascade1")}</p>
+          </section>
+
+          <section className="mt-10">
+            <h2 className="text-xl font-semibold">{t("avoidTitle")}</h2>
+            <p className="mt-3 leading-relaxed text-white/70">{t("avoid1")}</p>
+          </section>
+
+          <section className="mt-10">
+            <h2 className="text-xl font-semibold">{t("factsTitle")}</h2>
+            <div className="mt-3 space-y-3 leading-relaxed text-white/70">
+              <p>{t("facts1")}</p>
+              <p>{t("facts2")}</p>
+            </div>
+          </section>
+
           <section className="mt-10 flex flex-wrap gap-3">
             <Link
               href="/bridges"
