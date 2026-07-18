@@ -214,7 +214,11 @@
     "directoryBody1": "Bridge Up tracks St. Lawrence Seaway lift bridges in real time: every monitored crossing on the Welland Canal in St. Catharines and Port Colborne, plus the Montréal-area bridges on the South Shore and Beauharnois canals near Salaberry-de-Valleyfield.",
     "directoryBody2": "Tap a marker for live status, or browse the region and per-bridge pages for typical closure durations, traffic tips, and history.",
     "directoryWellandLink": "Welland Canal bridge status",
-    "directoryListLink": "All monitored bridges"
+    "directoryListLink": "All monitored bridges",
+    "howTitle": "How this map works",
+    "howBody1": "Every marker updates in real time over a live connection to the Bridge Up service, which watches the St. Lawrence Seaway's official bridge status pages around the clock. Green means the bridge is open to traffic, red means it's closed for a ship, and yellow means a closure is starting or ending.",
+    "howBody2": "The typical closure times on the cards are averages from Bridge Up's own log of past closures at each crossing, refreshed daily. Each bridge's page breaks that history down further — including how often closures run short or long — and shows a live estimate of when a closed bridge should reopen.",
+    "howBody3": "When a bridge closes, the map also shows the ship responsible: vessel positions come straight from AIS transponders, so you can watch the freighter approach before the barriers drop. The free iOS app adds alerts for the crossings you choose, home-screen widgets, and CarPlay."
   },
   "legal": {
     "englishOnlyNotice": "This document is available in English only for legal accuracy.",
@@ -230,8 +234,27 @@
   },
   "support": {
     "title": "Support",
-    "metaDescription": "Get help with Bridge Up - contact support and app information.",
+    "metaDescription": "Answers to common Bridge Up questions — data sources, reopening predictions, notifications, widgets, CarPlay — and how to reach support.",
     "heading": "Support",
+    "faq": {
+      "heading": "Frequently asked questions",
+      "q1": "Where does the bridge status come from?",
+      "a1": "Bridge Up watches the St. Lawrence Seaway's official bridge status pages around the clock and pushes every change to the app and this website within moments. Vessel positions on the map come from the ships' AIS transponders.",
+      "q2": "How do the reopening predictions work?",
+      "a2": "Every closure at every bridge is logged, and those records are what produce the typical durations and the reopening ranges. A prediction is a range, not a promise: back-to-back ships or maintenance can hold a bridge down longer than usual.",
+      "q3": "How do notifications work?",
+      "a3": "Watch a bridge in the iOS app: if it's closed, you get a push when it reopens; if it's open, you're warned when a closure is coming, then get the all-clear once it's over. A watched bridge also shows up as a Live Activity on the Lock Screen and in the Dynamic Island while the closure plays out. Free, like everything else in the app.",
+      "q4": "Is Bridge Up really free?",
+      "a4": "Yes. No subscriptions, no in-app purchases, no locked features. Bridge Up is a passion project born from getting stuck at these bridges, and the running costs are small enough to keep it free for everyone.",
+      "q5": "Which bridges does Bridge Up cover?",
+      "a5": "Every movable crossing Bridge Up monitors on the St. Lawrence Seaway: the Welland Canal bridges in St. Catharines, Thorold and Port Colborne, the Victoria and Sainte-Catherine bridges on Montréal's South Shore, the Larocque and Saint-Louis-de-Gonzague bridges on the Beauharnois Canal, and the Kahnawake rail bridges.",
+      "q6": "Does Bridge Up work with CarPlay?",
+      "a6": "Yes — Bridge Up ships with full CarPlay support, so bridge statuses are on the dash while you drive. iOS 26 or later is required.",
+      "q7": "Is there an Android or web version?",
+      "a7": "There's no Android app today. The live map on this website works in any browser, on any device, with the same real-time data as the app.",
+      "q8": "Does Bridge Up have widgets?",
+      "a8": "Yes — home-screen widgets in three sizes (the larger ones track several bridges, the largest on a map), Lock Screen widgets, and a Control Center button that opens your nearest bridge. Add them from the iOS widget gallery."
+    },
     "contact": {
       "heading": "Get in Touch",
       "description": "Have a question, found a bug, or want to share feedback? We'd love to hear from you."

@@ -86,10 +86,9 @@ export default async function WellandCanalPage({ params }: Props) {
       <Header />
       <main className="relative min-h-screen overflow-hidden bg-[var(--dark-bg)] text-white">
         <div aria-hidden className="pointer-events-none absolute inset-0">
-          <div className="absolute -top-24 left-1/4 h-[500px] w-[500px] rounded-full bg-[var(--primary)]/10 blur-3xl" />
-          <div className="absolute right-0 top-1/3 h-[420px] w-[420px] rounded-full bg-cyan-400/10 blur-3xl" />
+          <div className="absolute -top-24 right-1/4 h-[460px] w-[460px] rounded-full bg-[var(--primary)]/10 blur-3xl" />
         </div>
-        <div className="relative mx-auto max-w-5xl px-4 pb-24 pt-32 sm:px-6 lg:px-8">
+        <div className="relative mx-auto max-w-3xl px-4 pb-24 pt-32 sm:px-6 lg:px-8">
           <nav aria-label={tb("breadcrumbLabel")} className="mb-6 text-sm text-white/50">
             <ol className="flex flex-wrap items-center gap-1.5">
               <li>
@@ -111,11 +110,11 @@ export default async function WellandCanalPage({ params }: Props) {
           </nav>
 
           <h1 className="text-3xl font-bold sm:text-4xl">{h1}</h1>
-          <p className="mt-4 max-w-2xl leading-relaxed text-white/70">{intro}</p>
+          <p className="mt-6 text-lg leading-relaxed text-white/90">{intro}</p>
 
           <h2 className="sr-only">{tb("breadcrumbBridges")}</h2>
           <p className="mt-8 text-xs uppercase tracking-wide text-white/40">{t("orderNote")}</p>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
             {bridges.map((b) => (
               <BridgeCard
                 key={b.apiId}

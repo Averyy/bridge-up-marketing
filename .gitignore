@@ -50,3 +50,6 @@ seo-baseline-*.md
 
 # scripts
 /scripts
+
+# codex-dobby run artifacts
+.codex-dobby/

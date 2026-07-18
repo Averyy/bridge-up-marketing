@@ -56,6 +56,37 @@ export default function SupportContent() {
           </div>
         </section>
 
+        {/* FAQ */}
+        <section className="pb-20">
+          <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
+            <h2 className="text-2xl font-semibold text-white mb-6">{t("faq.heading")}</h2>
+            <div className="space-y-4">
+              {[
+                { q: t("faq.q1"), a: t("faq.a1") },
+                { q: t("faq.q2"), a: t("faq.a2") },
+                { q: t("faq.q3"), a: t("faq.a3") },
+                { q: t("faq.q4"), a: t("faq.a4") },
+                { q: t("faq.q5"), a: t("faq.a5") },
+                { q: t("faq.q6"), a: t("faq.a6") },
+                { q: t("faq.q7"), a: t("faq.a7") },
+                { q: t("faq.q8"), a: t("faq.a8") },
+              ].map((item, i) => (
+                <motion.div
+                  key={item.q}
+                  className="bg-white/5 border border-white/10 rounded-2xl p-6"
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 0.4, delay: Math.min(i * 0.04, 0.2) }}
+                >
+                  <h3 className="text-white font-medium mb-2">{item.q}</h3>
+                  <p className="text-[var(--dark-text-muted)] text-sm leading-relaxed">{item.a}</p>
+                </motion.div>
+              ))}
+            </div>
+          </div>
+        </section>
+
         {/* App Info */}
         <section className="py-16 border-t border-b border-white/10 bg-[var(--dark-bg-deeper)]">
           <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">

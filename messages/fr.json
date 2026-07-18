@@ -214,7 +214,11 @@
     "directoryBody1": "Bridge Up suit en temps réel les ponts levants de la Voie maritime du Saint-Laurent : chaque passage surveillé du canal Welland à St. Catharines et Port Colborne, ainsi que les ponts de la région de Montréal sur le canal de la Rive-Sud et le canal de Beauharnois, près de Salaberry-de-Valleyfield.",
     "directoryBody2": "Touchez un marqueur pour voir l'état en direct, ou consultez les pages par région et par pont pour les durées de fermeture typiques, des conseils de circulation et l'historique.",
     "directoryWellandLink": "État des ponts du canal Welland",
-    "directoryListLink": "Tous les ponts surveillés"
+    "directoryListLink": "Tous les ponts surveillés",
+    "howTitle": "Comment fonctionne cette carte",
+    "howBody1": "Chaque marqueur se met à jour en temps réel grâce à une connexion continue au service Bridge Up, qui surveille jour et nuit les pages d'état officielles des ponts de la Voie maritime du Saint-Laurent. Vert : le pont est ouvert à la circulation; rouge : il est fermé pour laisser passer un navire; jaune : une fermeture commence ou se termine.",
+    "howBody2": "Les durées de fermeture habituelles affichées sur les cartes sont des moyennes tirées du journal des fermetures passées de chaque pont, actualisées chaque jour. La page de chaque pont détaille cet historique — dont la fréquence des fermetures courtes ou longues — et estime en direct l'heure de réouverture d'un pont fermé.",
+    "howBody3": "Quand un pont se ferme, la carte montre aussi le navire en cause : la position des navires provient directement des transpondeurs AIS, ce qui permet de voir le cargo approcher avant même que les barrières descendent. L'app iOS gratuite ajoute des alertes pour les ponts de votre choix, des widgets d'écran d'accueil, ainsi que CarPlay."
   },
   "legal": {
     "englishOnlyNotice": "Ce document est disponible en anglais uniquement pour des raisons de précision juridique.",
@@ -230,8 +234,27 @@
   },
   "support": {
     "title": "Assistance",
-    "metaDescription": "Obtenez de l'aide avec Bridge Up - contactez le support et informations sur l'application.",
+    "metaDescription": "Réponses aux questions courantes sur Bridge Up — sources de données, prédictions de réouverture, notifications, widgets, CarPlay — et comment joindre l'assistance.",
     "heading": "Assistance",
+    "faq": {
+      "heading": "Foire aux questions",
+      "q1": "D'où vient l'état des ponts?",
+      "a1": "Bridge Up surveille jour et nuit les pages d'état officielles des ponts de la Voie maritime du Saint-Laurent et transmet chaque changement à l'app et à ce site en quelques instants. La position des navires sur la carte provient de leurs transpondeurs AIS.",
+      "q2": "Comment fonctionnent les prédictions de réouverture?",
+      "a2": "Chaque fermeture de chaque pont est consignée, et ce sont ces données qui produisent les durées habituelles et les fourchettes de réouverture. Une prédiction est une fourchette, pas une garantie : des navires qui se suivent ou des travaux peuvent garder un pont fermé plus longtemps que d'habitude.",
+      "q3": "Comment fonctionnent les notifications?",
+      "a3": "Surveillez un pont dans l'app iOS : s'il est fermé, vous recevez une notification à sa réouverture; s'il est ouvert, vous êtes prévenu qu'une fermeture approche, puis avisé quand la voie est libre. Un pont surveillé s'affiche aussi comme activité en direct sur l'écran verrouillé et dans la Dynamic Island pendant la fermeture. C'est gratuit, comme tout le reste de l'app.",
+      "q4": "Bridge Up est-il vraiment gratuit?",
+      "a4": "Oui. Pas d'abonnement, pas d'achats intégrés, pas de fonctions verrouillées. Bridge Up est un projet passion né du temps passé à attendre à ces ponts, et les coûts d'exploitation sont assez faibles pour le garder gratuit pour tout le monde.",
+      "q5": "Quels ponts Bridge Up couvre-t-il?",
+      "a5": "Toutes les traversées mobiles que Bridge Up surveille sur la Voie maritime du Saint-Laurent : les ponts du canal Welland à St. Catharines, Thorold et Port Colborne, les ponts Victoria et Sainte-Catherine sur la Rive-Sud de Montréal, les ponts Larocque et Saint-Louis-de-Gonzague sur le canal de Beauharnois, ainsi que les ponts ferroviaires de Kahnawake.",
+      "q6": "Bridge Up fonctionne-t-il avec CarPlay?",
+      "a6": "Oui — Bridge Up offre une prise en charge complète de CarPlay : l'état des ponts s'affiche sur le tableau de bord pendant que vous conduisez. iOS 26 ou plus récent est requis.",
+      "q7": "Y a-t-il une version Android ou web?",
+      "a7": "Il n'y a pas d'app Android pour l'instant. La carte en direct de ce site fonctionne dans n'importe quel navigateur, sur n'importe quel appareil, avec les mêmes données en temps réel que l'app.",
+      "q8": "Bridge Up offre-t-il des widgets?",
+      "a8": "Oui — des widgets d'écran d'accueil en trois formats (les plus grands suivent plusieurs ponts, le plus grand sur une carte), des widgets d'écran verrouillé, et un bouton du Centre de contrôle qui ouvre le pont le plus proche. Ajoutez-les depuis la galerie de widgets d'iOS."
+    },
     "contact": {
       "heading": "Nous contacter",
       "description": "Vous avez une question, trouvé un bogue ou souhaitez partager vos commentaires? Nous aimerions avoir de vos nouvelles."
