@@ -33,10 +33,10 @@
     "pricing": "Pricing",
     "download": "Download",
     "about": "About",
-    "contact": "Contact",
     "buyMeCoffee": "Buy me a coffee",
     "privacyPolicy": "Privacy Policy",
     "termsOfService": "Terms of Service",
+    "disclaimer": "Bridge Up is an independent app, not affiliated with the St. Lawrence Seaway Management Corporation, and does not operate any bridge. To report a bridge problem, <link>contact the Seaway</link>.",
     "copyright": "Bridge Up. All rights reserved.",
     "madeWith": "Made with 💙 in St. Catharines",
     "map": "Map"
@@ -192,7 +192,7 @@
       "q2": "How accurate are the predictions?",
       "a2": "Our predictions use 95% confidence intervals based on the 300 most recent closures for each bridge. Most predictions are accurate within a few minutes. Keep in mind it's only an estimate using past closure data as a guide, meaning it can be wildly wrong at times.",
       "q3": "Where does the boat tracking data come from?",
-      "a3": "Boat tracking data comes from multiple sources. The primary source is a personal AIS antenna I operate in the St. Catharines region. Additional coverage is provided by AISHub, a community-run AIS database. This feature is new and the data sources are frequently changing. If you have an AIS setup in the Montreal region and would like to contribute data, please reach out!",
+      "a3": "Boat tracking data comes from multiple sources. The primary source is a personal AIS antenna I operate in the St. Catharines region. Additional coverage is provided by <aishub>AISHub</aishub>, a community-run AIS database. This feature is new and the data sources are frequently changing. If you have an AIS setup in the Montreal region and would like to contribute data, please reach out!",
       "q4": "Do you support Android?",
       "a4": "Not currently planned. Bridge Up is focused on the Apple ecosystem with native apps for iPhone, iPad, Mac, and CarPlay."
     }
@@ -234,34 +234,35 @@
   },
   "support": {
     "title": "Support",
-    "metaDescription": "Answers to common Bridge Up questions — data sources, reopening predictions, notifications, widgets, CarPlay — and how to reach support.",
+    "metaDescription": "Answers to common Bridge Up questions about data sources, reopening predictions, notifications, widgets and CarPlay, plus how to reach support.",
     "heading": "Support",
     "faq": {
       "heading": "Frequently asked questions",
       "q1": "Where does the bridge status come from?",
       "a1": "Bridge Up watches the St. Lawrence Seaway's official bridge status pages around the clock and pushes every change to the app and this website within moments. Vessel positions on the map come from the ships' AIS transponders.",
       "q2": "How do the reopening predictions work?",
-      "a2": "Every closure at every bridge is logged, and those records are what produce the typical durations and the reopening ranges. A prediction is a range, not a promise: back-to-back ships or maintenance can hold a bridge down longer than usual.",
+      "a2": "Every closure at every bridge is logged, and those records produce the typical durations and reopening ranges. A prediction is still an estimate, though: back-to-back ships or maintenance can keep a bridge closed longer than usual.",
       "q3": "How do notifications work?",
       "a3": "Watch a bridge in the iOS app: if it's closed, you get a push when it reopens; if it's open, you're warned when a closure is coming, then get the all-clear once it's over. A watched bridge also shows up as a Live Activity on the Lock Screen and in the Dynamic Island while the closure plays out. Free, like everything else in the app.",
       "q4": "Is Bridge Up really free?",
-      "a4": "Yes. No subscriptions, no in-app purchases, no locked features. Bridge Up is a passion project born from getting stuck at these bridges, and the running costs are small enough to keep it free for everyone.",
+      "a4": "Yes. There are no subscriptions or in-app purchases, and nothing is locked. I built Bridge Up after getting stuck at these bridges one too many times, and it's cheap enough to run that it can stay free for everyone.",
       "q5": "Which bridges does Bridge Up cover?",
       "a5": "Every movable crossing Bridge Up monitors on the St. Lawrence Seaway: the Welland Canal bridges in St. Catharines, Thorold and Port Colborne, the Victoria and Sainte-Catherine bridges on Montréal's South Shore, the Larocque and Saint-Louis-de-Gonzague bridges on the Beauharnois Canal, and the Kahnawake rail bridges.",
       "q6": "Does Bridge Up work with CarPlay?",
-      "a6": "Yes — Bridge Up ships with full CarPlay support, so bridge statuses are on the dash while you drive. iOS 26 or later is required.",
+      "a6": "Yes. Bridge Up has full CarPlay support, so bridge statuses show up on the dash while you drive. You'll need iOS 26 or later.",
       "q7": "Is there an Android or web version?",
       "a7": "There's no Android app today. The live map on this website works in any browser, on any device, with the same real-time data as the app.",
       "q8": "Does Bridge Up have widgets?",
-      "a8": "Yes — home-screen widgets in three sizes (the larger ones track several bridges, the largest on a map), Lock Screen widgets, and a Control Center button that opens your nearest bridge. Add them from the iOS widget gallery."
+      "a8": "Yes. There are home-screen widgets in three sizes (the bigger ones track several bridges, and the biggest shows them on a map), Lock Screen widgets, and a Control Center button that opens your nearest bridge. Add them from the iOS widget gallery."
     },
     "contact": {
-      "heading": "Get in Touch",
-      "description": "Have a question, found a bug, or want to share feedback? We'd love to hear from you."
+      "heading": "Get in touch",
+      "description": "Got a question about the app, found a bug, or have an idea? Email me.",
+      "notice": "<strong>Bridge Up doesn't operate the bridges.</strong> It's an independent app with no connection to the St. Lawrence Seaway, so I can't do anything about bridge outages, damage, delays or road closures. Report those to the <link>St. Lawrence Seaway Management Corporation</link>."
     },
     "appInfo": {
-      "heading": "App Information",
-      "appName": "App Name",
+      "heading": "App information",
+      "appName": "App name",
       "platform": "Platform",
       "developer": "Developer",
       "contact": "Contact"
@@ -289,6 +290,7 @@
     "nearbyHeading": "Other bridges nearby",
     "directions": "Directions via Google",
     "officialStatus": "Official Seaway status",
+    "independentNote": "Bridge Up is an independent app, not affiliated with the St. Lawrence Seaway. To report a bridge problem, <link>contact the Seaway</link>.",
     "viewOnMap": "See it on the live map",
     "statChanged": "Status changed",
     "breadcrumbLabel": "Breadcrumb",

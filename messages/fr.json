@@ -33,10 +33,10 @@
     "pricing": "Tarifs",
     "download": "Télécharger",
     "about": "À propos",
-    "contact": "Contact",
     "buyMeCoffee": "M'offrir un café",
     "privacyPolicy": "Politique de confidentialité",
     "termsOfService": "Conditions d'utilisation",
+    "disclaimer": "Bridge Up est une application indépendante, sans lien avec la Corporation de Gestion de la Voie Maritime du Saint-Laurent, et n'exploite aucun pont. Pour signaler un problème sur un pont, <link>contactez la Voie maritime</link>.",
     "copyright": "Bridge Up. Tous droits réservés.",
     "madeWith": "Fait avec 💙 à St. Catharines",
     "map": "Carte"
@@ -192,7 +192,7 @@
       "q2": "Quelle est la précision des prédictions?",
       "a2": "Nos prédictions utilisent des intervalles de confiance de 95% basés sur les 300 fermetures les plus récentes pour chaque pont. La plupart des prédictions sont précises à quelques minutes près. Gardez à l'esprit que ce n'est qu'une estimation basée sur les données de fermeture passées, ce qui signifie qu'elle peut parfois être très inexacte.",
       "q3": "D'où proviennent les données de suivi des bateaux?",
-      "a3": "Les données de suivi des bateaux proviennent de plusieurs sources. La source principale est une antenne AIS personnelle que j'opère dans la région de St. Catharines. Une couverture supplémentaire est fournie par AISHub, une base de données AIS communautaire. Cette fonctionnalité est nouvelle et les sources de données changent fréquemment. Si vous avez une installation AIS dans la région de Montréal et souhaitez contribuer des données, n'hésitez pas à me contacter!",
+      "a3": "Les données de suivi des bateaux proviennent de plusieurs sources. La source principale est une antenne AIS personnelle que j'opère dans la région de St. Catharines. Une couverture supplémentaire est fournie par <aishub>AISHub</aishub>, une base de données AIS communautaire. Cette fonctionnalité est nouvelle et les sources de données changent fréquemment. Si vous avez une installation AIS dans la région de Montréal et souhaitez contribuer des données, n'hésitez pas à me contacter!",
       "q4": "Supportez-vous Android?",
       "a4": "Pas prévu pour l'instant. Bridge Up est axé sur l'écosystème Apple avec des apps natives pour iPhone, iPad, Mac et CarPlay."
     }
@@ -234,30 +234,31 @@
   },
   "support": {
     "title": "Assistance",
-    "metaDescription": "Réponses aux questions courantes sur Bridge Up — sources de données, prédictions de réouverture, notifications, widgets, CarPlay — et comment joindre l'assistance.",
+    "metaDescription": "Réponses aux questions courantes sur Bridge Up (sources de données, prédictions de réouverture, notifications, widgets, CarPlay) et comment joindre l'assistance.",
     "heading": "Assistance",
     "faq": {
       "heading": "Foire aux questions",
       "q1": "D'où vient l'état des ponts?",
       "a1": "Bridge Up surveille jour et nuit les pages d'état officielles des ponts de la Voie maritime du Saint-Laurent et transmet chaque changement à l'app et à ce site en quelques instants. La position des navires sur la carte provient de leurs transpondeurs AIS.",
       "q2": "Comment fonctionnent les prédictions de réouverture?",
-      "a2": "Chaque fermeture de chaque pont est consignée, et ce sont ces données qui produisent les durées habituelles et les fourchettes de réouverture. Une prédiction est une fourchette, pas une garantie : des navires qui se suivent ou des travaux peuvent garder un pont fermé plus longtemps que d'habitude.",
+      "a2": "Chaque fermeture de chaque pont est consignée, et ces données servent à calculer les durées habituelles et les fourchettes de réouverture. Une prédiction reste une estimation : des navires qui se suivent ou des travaux peuvent garder un pont fermé plus longtemps que d'habitude.",
       "q3": "Comment fonctionnent les notifications?",
       "a3": "Surveillez un pont dans l'app iOS : s'il est fermé, vous recevez une notification à sa réouverture; s'il est ouvert, vous êtes prévenu qu'une fermeture approche, puis avisé quand la voie est libre. Un pont surveillé s'affiche aussi comme activité en direct sur l'écran verrouillé et dans la Dynamic Island pendant la fermeture. C'est gratuit, comme tout le reste de l'app.",
       "q4": "Bridge Up est-il vraiment gratuit?",
-      "a4": "Oui. Pas d'abonnement, pas d'achats intégrés, pas de fonctions verrouillées. Bridge Up est un projet passion né du temps passé à attendre à ces ponts, et les coûts d'exploitation sont assez faibles pour le garder gratuit pour tout le monde.",
+      "a4": "Oui. Aucun abonnement ni achat intégré, et rien n'est verrouillé. J'ai créé Bridge Up après être resté coincé une fois de trop à ces ponts, et il coûte assez peu à faire tourner pour rester gratuit pour tout le monde.",
       "q5": "Quels ponts Bridge Up couvre-t-il?",
       "a5": "Toutes les traversées mobiles que Bridge Up surveille sur la Voie maritime du Saint-Laurent : les ponts du canal Welland à St. Catharines, Thorold et Port Colborne, les ponts Victoria et Sainte-Catherine sur la Rive-Sud de Montréal, les ponts Larocque et Saint-Louis-de-Gonzague sur le canal de Beauharnois, ainsi que les ponts ferroviaires de Kahnawake.",
       "q6": "Bridge Up fonctionne-t-il avec CarPlay?",
-      "a6": "Oui — Bridge Up offre une prise en charge complète de CarPlay : l'état des ponts s'affiche sur le tableau de bord pendant que vous conduisez. iOS 26 ou plus récent est requis.",
+      "a6": "Oui. Bridge Up prend entièrement en charge CarPlay, donc l'état des ponts s'affiche sur le tableau de bord pendant que vous conduisez. Il faut iOS 26 ou plus récent.",
       "q7": "Y a-t-il une version Android ou web?",
       "a7": "Il n'y a pas d'app Android pour l'instant. La carte en direct de ce site fonctionne dans n'importe quel navigateur, sur n'importe quel appareil, avec les mêmes données en temps réel que l'app.",
       "q8": "Bridge Up offre-t-il des widgets?",
-      "a8": "Oui — des widgets d'écran d'accueil en trois formats (les plus grands suivent plusieurs ponts, le plus grand sur une carte), des widgets d'écran verrouillé, et un bouton du Centre de contrôle qui ouvre le pont le plus proche. Ajoutez-les depuis la galerie de widgets d'iOS."
+      "a8": "Oui. Il y a des widgets d'écran d'accueil en trois formats (les plus grands suivent plusieurs ponts, et le plus grand les affiche sur une carte), des widgets d'écran verrouillé et un bouton du Centre de contrôle qui ouvre le pont le plus proche. Ajoutez-les depuis la galerie de widgets d'iOS."
     },
     "contact": {
-      "heading": "Nous contacter",
-      "description": "Vous avez une question, trouvé un bogue ou souhaitez partager vos commentaires? Nous aimerions avoir de vos nouvelles."
+      "heading": "Me contacter",
+      "description": "Une question sur l'application, un bogue ou une idée? Écrivez-moi.",
+      "notice": "<strong>Bridge Up n'exploite pas les ponts.</strong> C'est une application indépendante, sans aucun lien avec la Voie maritime du Saint-Laurent, donc je ne peux rien faire pour les pannes, les dommages, les retards ou les fermetures de routes. Signalez-les plutôt à la <link>Corporation de Gestion de la Voie Maritime du Saint-Laurent</link>."
     },
     "appInfo": {
       "heading": "Informations sur l'application",
@@ -289,6 +290,7 @@
     "nearbyHeading": "Autres ponts à proximité",
     "directions": "Itinéraire via Google",
     "officialStatus": "État officiel de la Voie maritime",
+    "independentNote": "Bridge Up est une application indépendante, sans lien avec la Voie maritime du Saint-Laurent. Pour signaler un problème sur un pont, <link>contactez la Voie maritime</link>.",
     "viewOnMap": "Voir sur la carte en direct",
     "statChanged": "Dernier changement",
     "breadcrumbLabel": "Fil d'Ariane",

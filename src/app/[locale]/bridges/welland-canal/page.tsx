@@ -9,6 +9,7 @@ import { fetchBridgeStatics } from "@/lib/bridgeStats";
 import { regionBridgeCards } from "@/lib/bridgeCards";
 import { getRegionDisplay } from "@/content/regions";
 import { BridgeCard } from "@/components/bridges/BridgeCard";
+import { IndependentNote } from "@/components/bridges/IndependentNote";
 
 // Daily ISR; live status rides on top via the BridgeCard client islands.
 export const revalidate = 86400;
@@ -164,6 +165,7 @@ export default async function WellandCanalPage({ params }: Props) {
               {getRegionDisplay("port-colborne", loc)?.name ?? "Port Colborne"}
             </Link>
           </section>
+          <IndependentNote locale={locale} />
         </div>
       </main>
       <Footer />

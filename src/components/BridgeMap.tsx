@@ -5,7 +5,7 @@ import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
 import { useData } from "@/lib/useData";
 import { Bridge, BridgePrediction, UpcomingClosure, FutureClosure, formatLastUpdated, getTranslatedStatusInfoText } from "@/lib/bridges";
-import { Vessel, formatSpeed, formatDimensions } from "@/lib/boats";
+import { Vessel, formatSpeed, formatDimensions, AISHUB_ATTRIBUTION, isAisHubSource } from "@/lib/boats";
 import { useTranslations } from "next-intl";
 import { BridgeStatusIcon, getStatusIconSvg, getWarningBadgeSvg } from "@/components/ui/BridgeStatusIcon";
 import { useFloating, offset, flip, shift, autoUpdate, arrow, FloatingArrow } from "@floating-ui/react";
@@ -50,6 +50,11 @@ interface BridgeMapProps {
 const MAP_CONTAINER_SIZE = 30;
 const MAP_ICON_SIZE = 28;
 const BADGE_SIZE = 12;
+
+// How long a hover-opened vessel card survives after the mouse leaves its marker. The card
+// sits 16px above the marker, so without this the card closed while the cursor crossed the
+// gap and its AISHub attribution link could only be reached by click-pinning first.
+const VESSEL_HOVER_CLOSE_GRACE_MS = 200;
 
 // Markers are kept in Maps keyed by identity (bridge name / vessel MMSI) and
 // updated in place on data updates. Tearing them down and recreating them on
@@ -871,13 +876,21 @@ export default function BridgeMap({ focusedRegion, onRegionClear }: BridgeMapPro
         if (selectedMarkerRef.current !== el || !isClickPinnedRef.current) {
           markerEl.style.zIndex = "1";
         }
-        // Only close on mouseleave if not click-pinned
+        // Only close on mouseleave if not click-pinned. Wait a moment first so the cursor
+        // can cross the gap into the card (see VESSEL_HOVER_CLOSE_GRACE_MS); once it's on
+        // the card, the card's own onPointerLeave takes over closing.
         if (!isClickPinnedRef.current) {
           const relatedTarget = e.relatedTarget as HTMLElement;
           if (!relatedTarget?.closest('[data-floating-popup]')) {
-            setSelectedItem(null);
-            refs.setReference(null);
-            selectedMarkerRef.current = null;
+            window.setTimeout(() => {
+              // Bail if the card got pinned, another marker took over, or the cursor
+              // came back to this marker / reached the card in the meantime.
+              if (isClickPinnedRef.current || selectedMarkerRef.current !== el) return;
+              if (el.matches(":hover") || document.querySelector("[data-floating-popup]:hover")) return;
+              setSelectedItem(null);
+              refs.setReference(null);
+              selectedMarkerRef.current = null;
+            }, VESSEL_HOVER_CLOSE_GRACE_MS);
           }
         }
       });
@@ -1282,7 +1295,18 @@ export default function BridgeMap({ focusedRegion, onRegionClear }: BridgeMapPro
             </dl>
             {/* Footer with source and live "last seen" counter */}
             <div className="flex items-center justify-between gap-2 mt-3 pt-2 border-t border-white/10">
-              <span className="text-[10px] text-gray-500">{selectedItem.source}</span>
+              {isAisHubSource(selectedItem.source) ? (
+                <a
+                  href={AISHUB_ATTRIBUTION.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[10px] text-gray-400 underline-offset-2 hover:underline hover:text-white transition-colors"
+                >
+                  {AISHUB_ATTRIBUTION.text}
+                </a>
+              ) : (
+                <span className="text-[10px] text-gray-500">{selectedItem.source}</span>
+              )}
               <span className="text-[10px] text-gray-500 tabular-nums">{t("secondsAgo", { seconds: vesselSecondsAgo })}</span>
             </div>
             <FloatingArrow

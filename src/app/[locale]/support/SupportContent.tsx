@@ -2,10 +2,12 @@
 
 import { Header, Footer } from "@/components/layout";
 import { motion } from "framer-motion";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { seawayContactUrl } from "@/lib/config";
 
 export default function SupportContent() {
   const t = useTranslations("support");
+  const locale = useLocale();
 
   return (
     <>
@@ -42,6 +44,21 @@ export default function SupportContent() {
               </h2>
               <p className="text-[var(--dark-text-muted)] mb-6">
                 {t("contact.description")}
+              </p>
+              <p className="mb-6 rounded-xl border border-amber-400/30 bg-amber-400/10 p-4 text-sm leading-relaxed text-white/80">
+                {t.rich("contact.notice", {
+                  strong: (chunks) => <strong className="font-semibold text-white">{chunks}</strong>,
+                  link: (chunks) => (
+                    <a
+                      href={seawayContactUrl(locale)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-white underline underline-offset-2 hover:text-[var(--primary-light)]"
+                    >
+                      {chunks}
+                    </a>
+                  ),
+                })}
               </p>
               <a
                 href="mailto:support@bridgeup.app"

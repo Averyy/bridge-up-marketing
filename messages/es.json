@@ -33,10 +33,10 @@
     "pricing": "Precios",
     "download": "Descargar",
     "about": "Acerca de",
-    "contact": "Contacto",
     "buyMeCoffee": "Invítame un café",
     "privacyPolicy": "Política de privacidad",
     "termsOfService": "Términos de servicio",
+    "disclaimer": "Bridge Up es una app independiente, sin relación con la St. Lawrence Seaway Management Corporation, y no opera ningún puente. Para reportar un problema con un puente, <link>contacta a la Vía Marítima</link>.",
     "copyright": "Bridge Up. Todos los derechos reservados.",
     "madeWith": "Hecho con 💙 en St. Catharines",
     "map": "Mapa"
@@ -192,7 +192,7 @@
       "q2": "¿Qué tan precisas son las predicciones?",
       "a2": "Nuestras predicciones usan intervalos de confianza del 95% basados en los 300 cierres más recientes para cada puente. La mayoría de las predicciones son precisas dentro de unos pocos minutos. Tenga en cuenta que es solo una estimación usando datos de cierres pasados como guía, lo que significa que a veces puede estar muy equivocada.",
       "q3": "¿De dónde provienen los datos de rastreo de barcos?",
-      "a3": "Los datos de rastreo de barcos provienen de múltiples fuentes. La fuente principal es una antena AIS personal que opero en la región de St. Catharines. Cobertura adicional es proporcionada por AISHub, una base de datos AIS comunitaria. Esta función es nueva y las fuentes de datos cambian frecuentemente. Si tiene una instalación AIS en la región de Montreal y le gustaría contribuir datos, ¡no dude en contactarme!",
+      "a3": "Los datos de rastreo de barcos provienen de múltiples fuentes. La fuente principal es una antena AIS personal que opero en la región de St. Catharines. Cobertura adicional es proporcionada por <aishub>AISHub</aishub>, una base de datos AIS comunitaria. Esta función es nueva y las fuentes de datos cambian frecuentemente. Si tiene una instalación AIS en la región de Montreal y le gustaría contribuir datos, ¡no dude en contactarme!",
       "q4": "¿Soportan Android?",
       "a4": "No está planeado actualmente. Bridge Up está enfocado en el ecosistema Apple con apps nativas para iPhone, iPad, Mac y CarPlay."
     }
@@ -234,34 +234,35 @@
   },
   "support": {
     "title": "Soporte",
-    "metaDescription": "Respuestas a preguntas frecuentes sobre Bridge Up — fuentes de datos, predicciones de reapertura, notificaciones, widgets, CarPlay — y cómo contactar al soporte.",
+    "metaDescription": "Respuestas a preguntas frecuentes sobre Bridge Up (fuentes de datos, predicciones de reapertura, notificaciones, widgets, CarPlay) y cómo contactar al soporte.",
     "heading": "Soporte",
     "faq": {
       "heading": "Preguntas frecuentes",
       "q1": "¿De dónde viene el estado de los puentes?",
       "a1": "Bridge Up vigila a toda hora las páginas de estado oficiales de los puentes de la vía marítima del San Lorenzo y envía cada cambio a la app y a este sitio en cuestión de instantes. La posición de los barcos en el mapa proviene de sus transpondedores AIS.",
       "q2": "¿Cómo funcionan las predicciones de reapertura?",
-      "a2": "Cada cierre de cada puente queda registrado, y esos datos son los que producen las duraciones habituales y los rangos de reapertura. Una predicción es un rango, no una garantía: barcos consecutivos o trabajos de mantenimiento pueden mantener un puente cerrado más de lo normal.",
+      "a2": "Cada cierre de cada puente queda registrado, y con esos datos se calculan las duraciones habituales y los rangos de reapertura. Una predicción sigue siendo una estimación: barcos consecutivos o trabajos de mantenimiento pueden mantener un puente cerrado más de lo normal.",
       "q3": "¿Cómo funcionan las notificaciones?",
       "a3": "Vigila un puente en la app para iOS: si está cerrado, recibes una notificación cuando reabre; si está abierto, te avisa cuando se acerca un cierre y te confirma cuando vuelve a estar libre. Un puente vigilado también aparece como actividad en vivo en la pantalla de bloqueo y en la Dynamic Island mientras dura el cierre. Es gratis, como todo lo demás en la app.",
       "q4": "¿Bridge Up es realmente gratuito?",
-      "a4": "Sí. Sin suscripciones, sin compras dentro de la app, sin funciones bloqueadas. Bridge Up es un proyecto personal nacido de quedarme atascado en estos puentes, y los costos de operación son lo bastante bajos para mantenerlo gratuito para todos.",
+      "a4": "Sí. No hay suscripciones ni compras dentro de la app, y nada está bloqueado. Creé Bridge Up después de quedarme atascado en estos puentes demasiadas veces, y cuesta tan poco mantenerlo que puede seguir siendo gratis para todos.",
       "q5": "¿Qué puentes cubre Bridge Up?",
       "a5": "Todos los cruces móviles que Bridge Up monitorea en la vía marítima del San Lorenzo: los puentes del canal Welland en St. Catharines, Thorold y Port Colborne, los puentes Victoria y Sainte-Catherine en la orilla sur de Montreal, los puentes Larocque y Saint-Louis-de-Gonzague en el canal de Beauharnois, y los puentes ferroviarios de Kahnawake.",
       "q6": "¿Bridge Up funciona con CarPlay?",
-      "a6": "Sí — Bridge Up incluye compatibilidad total con CarPlay, así que el estado de los puentes está en el tablero mientras conduces. Requiere iOS 26 o posterior.",
+      "a6": "Sí. Bridge Up es totalmente compatible con CarPlay, así que ves el estado de los puentes en el tablero mientras conduces. Necesitas iOS 26 o posterior.",
       "q7": "¿Hay versión para Android o web?",
       "a7": "Hoy no hay app para Android. El mapa en vivo de este sitio funciona en cualquier navegador y dispositivo, con los mismos datos en tiempo real que la app.",
       "q8": "¿Bridge Up tiene widgets?",
-      "a8": "Sí — widgets de pantalla de inicio en tres tamaños (los más grandes siguen varios puentes, el mayor sobre un mapa), widgets de pantalla de bloqueo y un botón del Centro de control que abre el puente más cercano. Añádelos desde la galería de widgets de iOS."
+      "a8": "Sí. Hay widgets de pantalla de inicio en tres tamaños (los más grandes siguen varios puentes, y el mayor los muestra en un mapa), widgets de pantalla de bloqueo y un botón del Centro de control que abre el puente más cercano. Añádelos desde la galería de widgets de iOS."
     },
     "contact": {
-      "heading": "Contáctanos",
-      "description": "¿Tienes una pregunta, encontraste un error o quieres compartir comentarios? Nos encantaría saber de ti."
+      "heading": "Contáctame",
+      "description": "¿Tienes una pregunta sobre la app, encontraste un error o tienes una idea? Escríbeme.",
+      "notice": "<strong>Bridge Up no opera los puentes.</strong> Es una app independiente, sin ninguna relación con la Vía Marítima del San Lorenzo, así que no puedo hacer nada con averías, daños, retrasos o cierres de carreteras. Repórtalos a la <link>St. Lawrence Seaway Management Corporation</link>."
     },
     "appInfo": {
-      "heading": "Información de la Aplicación",
-      "appName": "Nombre de la App",
+      "heading": "Información de la app",
+      "appName": "Nombre de la app",
       "platform": "Plataforma",
       "developer": "Desarrollador",
       "contact": "Contacto"
@@ -289,6 +290,7 @@
     "nearbyHeading": "Otros puentes cercanos",
     "directions": "Cómo llegar con Google",
     "officialStatus": "Estado oficial de la vía marítima",
+    "independentNote": "Bridge Up es una app independiente, sin relación con la Vía Marítima del San Lorenzo. Para reportar un problema con un puente, <link>contacta a la Vía Marítima</link>.",
     "viewOnMap": "Ver en el mapa en vivo",
     "statChanged": "Último cambio",
     "breadcrumbLabel": "Ruta de navegación",

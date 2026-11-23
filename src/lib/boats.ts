@@ -96,6 +96,19 @@ export function getVesselEmoji(typeCategory: string): string {
   return "🛥️";
 }
 
+// AISHub terms (https://www.aishub.net/terms §3.5): wherever the public can see AISHub
+// data, show "Data: AISHub contributors" linked to https://www.aishub.net, near the data.
+// It's a licence credit, so the text stays verbatim (untranslated) in every locale.
+// The backend tags these vessels with source "aishub" (our own receivers are "udp:<name>").
+export const AISHUB_ATTRIBUTION = {
+  text: "Data: AISHub contributors",
+  url: "https://www.aishub.net",
+} as const;
+
+export function isAisHubSource(source: string): boolean {
+  return source === "aishub" || source.startsWith("aishub:");
+}
+
 // Parse vessels from API response
 export function parseVesselsFromApi(data: BoatsApiResponse): Vessel[] {
   return data.vessels.map((vessel) => ({

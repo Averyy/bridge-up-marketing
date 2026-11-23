@@ -7,6 +7,7 @@ import { Locale } from "@/i18n/routing";
 import { REGION_PAGE_ORDER, pageBridgeIdsForRegion, getBridgeSlugEntry } from "@/lib/bridgeSlugs";
 import { getBridgeEditorial } from "@/content/bridges";
 import { getRegionDisplay } from "@/content/regions";
+import { seawayContactUrl } from "@/lib/config";
 
 export function Footer() {
   const t = useTranslations("footer");
@@ -34,7 +35,9 @@ export function Footer() {
     ],
     more: [
       { href: "/about" as const, label: t("about") },
-      { href: "mailto:support@bridgeup.app", label: t("contact"), external: true },
+      // No direct mailto here on purpose: people were mistaking a site-wide "Contact" link
+      // for the bridge operator. /support shows the email behind a "we don't run the
+      // bridges" notice.
       { href: "/support" as const, label: t("support") },
       { href: "https://buymeacoffee.com/averyy", label: t("buyMeCoffee"), external: true },
     ],
@@ -177,18 +180,34 @@ export function Footer() {
         </div>
 
         {/* Bottom Bar */}
-        <div className="mt-10 pt-10 border-t border-white/10 flex flex-col sm:flex-row justify-between items-center gap-4">
-          <p className="text-sm text-[var(--dark-text-muted)]">
-            &copy; {new Date().getFullYear()} {t("copyright")}
+        <div className="mt-10 pt-10 border-t border-white/10">
+          <p className="mb-6 max-w-3xl text-center text-xs leading-relaxed text-[var(--dark-text-muted)] sm:text-left">
+            {t.rich("disclaimer", {
+              link: (chunks) => (
+                <a
+                  href={seawayContactUrl(locale)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-white/80 underline underline-offset-2 transition-colors hover:text-white"
+                >
+                  {chunks}
+                </a>
+              ),
+            })}
           </p>
-          <a
-            href="https://www.linkedin.com/in/avery-levitt/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-sm text-[var(--dark-text-muted)] hover:text-white transition-colors"
-          >
-            {t("madeWith")}
-          </a>
+          <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
+            <p className="text-sm text-[var(--dark-text-muted)]">
+              &copy; {new Date().getFullYear()} {t("copyright")}
+            </p>
+            <a
+              href="https://www.linkedin.com/in/avery-levitt/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-sm text-[var(--dark-text-muted)] hover:text-white transition-colors"
+            >
+              {t("madeWith")}
+            </a>
+          </div>
         </div>
       </div>
     </footer>

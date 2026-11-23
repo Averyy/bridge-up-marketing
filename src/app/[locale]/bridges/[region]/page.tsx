@@ -11,6 +11,7 @@ import { regionBridgeCards } from "@/lib/bridgeCards";
 import { getRegionDisplay, REGION_META } from "@/content/regions";
 import { BridgeCard } from "@/components/bridges/BridgeCard";
 import { ExternalIcon } from "@/components/bridges/ExternalIcon";
+import { IndependentNote } from "@/components/bridges/IndependentNote";
 
 export const revalidate = 86400;
 
@@ -173,6 +174,7 @@ export default async function RegionPage({ params }: Props) {
               </a>
             )}
           </section>
+          <IndependentNote locale={locale} />
         </div>
       </main>
       <Footer />

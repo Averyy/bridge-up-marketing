@@ -4,6 +4,7 @@ import { Header, Footer } from "@/components/layout";
 import { motion } from "framer-motion";
 import { useTranslations } from "next-intl";
 import { PRICING_FAQ_IDS } from "./faq";
+import { AISHUB_ATTRIBUTION } from "@/lib/boats";
 
 export default function PricingContent() {
   const t = useTranslations("pricing");
@@ -187,7 +188,20 @@ export default function PricingContent() {
               {PRICING_FAQ_IDS.map((i) => (
                 <div key={i} className="bg-gray-50 rounded-2xl p-6">
                   <h3 className="font-semibold text-[var(--foreground)]">{t(`faq.q${i}`)}</h3>
-                  <p className="mt-2 text-gray-600">{t(`faq.a${i}`)}</p>
+                  <p className="mt-2 text-gray-600">
+                    {t.rich(`faq.a${i}`, {
+                      aishub: (chunks) => (
+                        <a
+                          href={AISHUB_ATTRIBUTION.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-[var(--primary)] hover:underline"
+                        >
+                          {chunks}
+                        </a>
+                      ),
+                    })}
+                  </p>
                 </div>
               ))}
             </motion.div>

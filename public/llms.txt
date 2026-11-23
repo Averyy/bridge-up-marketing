@@ -23,6 +23,10 @@ Key facts:
 - Languages: English, French, Spanish.
 - Privacy: the app collects no data (App Store privacy label: "Data Not Collected").
 - Developer: Avery Levitt, an independent developer. First released February 3, 2026.
+- Not the bridge operator: Bridge Up is not affiliated with the St. Lawrence Seaway Management
+  Corporation (SLSMC) and does not operate, maintain, or control any bridge. Reports about
+  bridge outages, damage, delays, or road closures should go to the SLSMC
+  (https://greatlakes-seaway.com/en/contact-us/), not to Bridge Up.
 - The website (https://www.bridgeup.app/bridges) shows the same live bridge map in any browser,
   no app required.
 
@@ -69,7 +73,8 @@ closure time with a 95% confidence interval, and a closure-duration breakdown:
 - [Pricing and FAQ](https://www.bridgeup.app/pricing): why it's free, prediction accuracy,
   data sources
 - [About](https://www.bridgeup.app/about): the story behind the app
-- [Support](https://www.bridgeup.app/support): help and contact, or email support@bridgeup.app
+- [Support](https://www.bridgeup.app/support): help with the Bridge Up app itself (questions,
+  bugs, feedback); not for bridge infrastructure issues, which go to the SLSMC
 
 ## Optional
 

@@ -16,6 +16,7 @@ import { LiveLastChanged } from "@/components/bridges/LiveLastChanged";
 import { LiveClosures } from "@/components/bridges/LiveClosures";
 import { BridgeCard } from "@/components/bridges/BridgeCard";
 import { ExternalIcon } from "@/components/bridges/ExternalIcon";
+import { IndependentNote } from "@/components/bridges/IndependentNote";
 
 // Daily ISR — stats refresh once a day; the live status is a client island on top.
 export const revalidate = 86400;
@@ -267,6 +268,7 @@ export default async function BridgePage({ params }: Props) {
               </a>
             )}
           </section>
+          <IndependentNote locale={locale} />
 
           <section className="mt-10">
             <h2 className="text-xl font-semibold">{tb("closuresHeading")}</h2>

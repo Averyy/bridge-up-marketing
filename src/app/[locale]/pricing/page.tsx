@@ -35,7 +35,9 @@ export default async function PricingPage({ params }: Props) {
       name: t(`faq.q${i}`),
       acceptedAnswer: {
         "@type": "Answer",
-        text: t(`faq.a${i}`),
+        // markup() with pass-through tags = the answer as plain text (the rendered FAQ
+        // turns <aishub> into a link; JSON-LD just needs the words).
+        text: t.markup(`faq.a${i}`, { aishub: (chunks) => chunks }),
       },
     })),
   };
