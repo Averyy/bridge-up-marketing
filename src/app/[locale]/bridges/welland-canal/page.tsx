@@ -85,7 +85,7 @@ export default async function WellandCanalPage({ params }: Props) {
   return (
     <>
       <Header />
-      <main className="relative min-h-screen overflow-hidden bg-[var(--dark-bg)] text-white">
+      <main className="surface-dark relative min-h-screen overflow-hidden bg-[var(--dark-bg)] text-white">
         <div aria-hidden className="pointer-events-none absolute inset-0">
           <div className="absolute -top-24 right-1/4 h-[460px] w-[460px] rounded-full bg-[var(--primary)]/10 blur-3xl" />
         </div>
@@ -123,6 +123,7 @@ export default async function WellandCanalPage({ params }: Props) {
                 href={b.href}
                 name={b.name}
                 statText={b.statText}
+                spans={b.spans}
               />
             ))}
           </div>

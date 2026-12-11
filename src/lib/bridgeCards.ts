@@ -11,6 +11,9 @@ export interface BridgeCardData {
   href: string;
   name: string;
   statText: string;
+  // Separately tracked movable spans (the Victoria Bridge's road and cycling
+  // spans), each with its own live status, as on the bridge page
+  spans?: { apiId: string; label: string }[];
 }
 
 // Cards for every page-bearing bridge in a region that has editorial content + a
@@ -24,7 +27,8 @@ export function regionBridgeCards(
   return pageBridgeIdsForRegion(regionId)
     .map((id): BridgeCardData | null => {
       const entry = getBridgeSlugEntry(id);
-      const name = entry ? getBridgeEditorial(entry.slug, locale)?.name : undefined;
+      const editorial = entry ? getBridgeEditorial(entry.slug, locale) : undefined;
+      const name = editorial?.name;
       const avg = statics[id]?.statistics?.average_closure_duration;
       if (!entry || !name || avg == null) return null;
       return {
@@ -32,6 +36,7 @@ export function regionBridgeCards(
         href: `/bridges/${regionId}/${entry.slug}`,
         name,
         statText: cardStat(Math.round(avg)),
+        ...(editorial?.spans ? { spans: editorial.spans } : {}),
       };
     })
     .filter((x): x is BridgeCardData => x !== null);

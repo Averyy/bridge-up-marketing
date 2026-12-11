@@ -31,11 +31,11 @@ export default async function PrivacyPage({ params }: Props) {
       <Header />
       <main className="min-h-screen">
         {/* Dark Hero */}
-        <section className="bg-[var(--dark-bg)] pt-32 pb-16 relative overflow-hidden">
+        <section className="surface-dark bg-[var(--dark-bg)] pt-32 pb-16 relative overflow-hidden">
           <div className="absolute top-0 right-0 w-[400px] h-[400px] bg-[var(--primary)]/10 rounded-full blur-3xl" />
           <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8 relative">
             <h1 className="text-4xl font-bold text-white">Privacy Policy</h1>
-            <p className="mt-4 text-[var(--dark-text-muted)]">Last updated July 2026</p>
+            <p className="mt-4 text-[var(--dark-text-muted)]">Last updated December 2026</p>
           </div>
         </section>
 
@@ -125,10 +125,24 @@ export default async function PrivacyPage({ params }: Props) {
                   </p>
                   <p>
                     We store your push token and this identifier on our server for one purpose only:
-                    delivering the bridge notification you requested. The record is automatically deleted
-                    as soon as the watch ends (the notification is delivered), is cancelled, or expires
-                    &mdash; we do not keep it afterward, and the app itself never permanently stores these
-                    tokens. Your location still never leaves your device.
+                    delivering the bridge notifications you requested. If you follow the watch as a Live
+                    Activity, we also store that activity&apos;s push token so we can update the card and
+                    remove it when the watch is over.
+                  </p>
+                  <p>
+                    A watch ends when you cancel it, when it expires, or, for a watch that waits for the
+                    bridge to open, when the bridge opens. If you follow that watch as a Live Activity, it
+                    ends when the card stops updating instead, up to 30 minutes after the bridge opens.
+                    Within about a minute of the watch ending, the record and its tokens are deleted. For 24 hours after that we keep only the device identifier, the watch&apos;s
+                    random ID and a request counter, with no tokens, so that a delayed request from your
+                    phone can&apos;t restart a watch that has already ended.
+                  </p>
+                  <p>
+                    Our server logs may contain the first 8 characters of the device identifier, and the
+                    first 16 characters of a push token Apple reports as no longer valid. These logs are
+                    overwritten as they fill and cleared whenever the server is updated. The app itself
+                    never permanently stores these tokens, and your location still never leaves your
+                    device.
                   </p>
                 </div>
               </section>

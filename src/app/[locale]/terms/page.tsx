@@ -31,7 +31,7 @@ export default async function TermsPage({ params }: Props) {
       <Header />
       <main className="min-h-screen">
         {/* Dark Hero */}
-        <section className="bg-[var(--dark-bg)] pt-32 pb-16 relative overflow-hidden">
+        <section className="surface-dark bg-[var(--dark-bg)] pt-32 pb-16 relative overflow-hidden">
           <div className="absolute top-0 right-0 w-[400px] h-[400px] bg-[var(--primary)]/10 rounded-full blur-3xl" />
           <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8 relative">
             <h1 className="text-4xl font-bold text-white">Terms of Service</h1>

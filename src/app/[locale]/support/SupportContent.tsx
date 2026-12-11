@@ -12,7 +12,7 @@ export default function SupportContent() {
   return (
     <>
       <Header />
-      <main className="min-h-screen bg-[var(--dark-bg)]">
+      <main className="surface-dark min-h-screen bg-[var(--dark-bg)]">
         {/* Hero */}
         <section className="pt-40 pb-16 relative overflow-hidden">
           <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[400px] bg-gradient-to-b from-[var(--primary)]/10 to-transparent rounded-full blur-3xl" />

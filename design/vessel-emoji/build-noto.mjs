@@ -1,0 +1,129 @@
+// Builds the bundled boat icons used on non-Apple devices (Windows, Android,
+// Linux), so every visitor sees the same boats; Apple devices keep the system
+// emoji. Source: Google Noto Emoji 2D SVGs in ./noto (Apache 2.0, see the
+// LICENSE files there; googlefonts/noto-emoji @ 99701e07).
+//
+// For each boat it renders the SVG, mirrors it if it faces right (the map's
+// heading code assumes every boat faces left), centres it on the drawing's
+// centre of mass plus a hand-tuned nudge, scales it so its longer side is
+// INK_PX (the Apple emoji's ink size on the map), and writes a 4x PNG plus a
+// TypeScript manifest with the display size.
+//
+// Run: node design/vessel-emoji/build-noto.mjs  (uses the repo's puppeteer)
+import { createRequire } from "node:module";
+import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const repo = join(here, "..", "..");
+const require = createRequire(join(repo, "package.json"));
+const puppeteer = require("puppeteer");
+
+const INK_PX = 14.2; // longer side of the drawing on the map, CSS px
+const DPR = 4; // PNG resolution
+// key: the emoji without U+FE0F (as the map looks it up)
+// mirror: the drawing faces right, so flip it to face left. All five Noto boats
+//   face left as drawn (bow on the left), so none is mirrored.
+// nudge: CSS px in the boat's own (left-facing) frame, +x toward the stern, +y down
+// scale: on top of INK_PX
+const BOATS = [
+  { key: "\u{1F6E5}", name: "motor-boat", file: "emoji_u1f6e5.svg", mirror: false, nudge: [-0.1, 0.5], scale: 1.15 },
+  { key: "\u{1F6A2}", name: "ship", file: "emoji_u1f6a2.svg", mirror: false, nudge: [0, 0.8], scale: 1 },
+  { key: "\u{1F6F3}", name: "passenger-ship", file: "emoji_u1f6f3.svg", mirror: false, nudge: [0, 0.7], scale: 1 },
+  { key: "⛴", name: "ferry", file: "emoji_u26f4.svg", mirror: false, nudge: [0.3, 0.4], scale: 1 },
+  { key: "⛵", name: "sailboat", file: "emoji_u26f5.svg", mirror: false, nudge: [-1, 0.5], scale: 1 },
+];
+
+const outDir = join(repo, "public", "vessel-emoji", "noto");
+mkdirSync(outDir, { recursive: true });
+
+const browser = await puppeteer.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+const manifest = [];
+try {
+const page = await browser.newPage();
+await page.goto("about:blank");
+for (const boat of BOATS) {
+  const svg = readFileSync(join(here, "noto", boat.file)).toString("base64");
+  const result = await page.evaluate(
+    async ({ svg, boat, INK_PX, DPR }) => {
+      const img = new Image();
+      img.src = `data:image/svg+xml;base64,${svg}`;
+      await img.decode();
+      // render big, mirrored if needed
+      const S = 1024;
+      const big = document.createElement("canvas");
+      big.width = S;
+      big.height = S;
+      const ctx = big.getContext("2d", { willReadFrequently: true });
+      if (boat.mirror) {
+        ctx.translate(S, 0);
+        ctx.scale(-1, 1);
+      }
+      ctx.drawImage(img, 0, 0, S, S);
+      const { data } = ctx.getImageData(0, 0, S, S);
+      let minX = S, minY = S, maxX = -1, maxY = -1, w = 0, sx = 0, sy = 0;
+      for (let y = 0; y < S; y++)
+        for (let x = 0; x < S; x++) {
+          const a = data[(y * S + x) * 4 + 3];
+          if (!a) continue;
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+          w += a;
+          sx += a * (x + 0.5);
+          sy += a * (y + 0.5);
+        }
+      // CSS px per big-canvas px
+      const k = (INK_PX * boat.scale) / Math.max(maxX + 1 - minX, maxY + 1 - minY);
+      // the bitmap's centre: centre of mass less the nudge
+      const cx = sx / w - boat.nudge[0] / k;
+      const cy = sy / w - boat.nudge[1] / k;
+      const pad = 2 / k; // 2 CSS px of room
+      const hw = Math.max(cx - minX, maxX + 1 - cx) + pad;
+      const hh = Math.max(cy - minY, maxY + 1 - cy) + pad;
+      const widthCss = 2 * hw * k, heightCss = 2 * hh * k;
+      const out = document.createElement("canvas");
+      out.width = Math.ceil(widthCss * DPR);
+      out.height = Math.ceil(heightCss * DPR);
+      const octx = out.getContext("2d");
+      octx.imageSmoothingQuality = "high";
+      // map big-canvas px to output px, centred
+      const f = (k * DPR);
+      octx.setTransform(f, 0, 0, f, out.width / 2 - cx * f, out.height / 2 - cy * f);
+      octx.drawImage(big, 0, 0);
+      return { png: out.toDataURL("image/png"), width: out.width / DPR, height: out.height / DPR };
+    },
+    { svg, boat, INK_PX, DPR },
+  );
+  writeFileSync(join(outDir, `${boat.name}.png`), Buffer.from(result.png.split(",")[1], "base64"));
+  manifest.push({ key: boat.key, src: `/vessel-emoji/noto/${boat.name}.png`, width: +result.width.toFixed(2), height: +result.height.toFixed(2) });
+}
+} finally {
+  await browser.close();
+}
+
+const ts = `// Generated by design/vessel-emoji/build-noto.mjs. Do not edit by hand.
+// Boat icons for non-Apple devices: Google Noto Emoji 2D (Apache 2.0, see
+// public/vessel-emoji/noto/NOTICE.txt and LICENSE*.txt), facing left as drawn,
+// centred and sized to match the Apple emoji on the map. Keys are the emoji without U+FE0F.
+export const NOTO_VESSEL_EMOJI: Record<string, { src: string; width: number; height: number }> = {
+${manifest.map((m) => `  ${JSON.stringify(m.key)}: { src: ${JSON.stringify(m.src)}, width: ${m.width}, height: ${m.height} },`).join("\n")}
+};
+`;
+writeFileSync(join(repo, "src", "components", "map", "vesselEmojiAssets.ts"), ts);
+for (const f of ["LICENSE-noto-emoji.txt", "LICENSE-Apache-2.0.txt"]) writeFileSync(join(outDir, f), readFileSync(join(here, "noto", f)));
+// Apache 2.0 section 4(b): modified files carry a notice that they were changed
+writeFileSync(
+  join(outDir, "NOTICE.txt"),
+  `These boat images are derived from Noto Emoji by Google
+(https://github.com/googlefonts/noto-emoji, commit 99701e07, 2D SVGs: emoji_u1f6e5, emoji_u1f6a2,
+emoji_u1f6f3, emoji_u26f4, emoji_u26f5), licensed under the Apache License, Version 2.0
+(LICENSE-Apache-2.0.txt; the repository's font licence is LICENSE-noto-emoji.txt).
+
+Changes made for Bridge Up: rendered to PNG, cropped, scaled and re-centred
+(design/vessel-emoji/build-noto.mjs in the bridge-up-marketing repository).
+`,
+);
+console.log(JSON.stringify(manifest, null, 1));

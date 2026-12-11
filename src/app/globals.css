@@ -1,8 +1,10 @@
 @import "tailwindcss";
 
 :root {
-  /* Primary Brand - Blue spectrum */
-  --primary: #0A84FF;
+  /* Primary Brand - Blue spectrum. --primary is the app's accent and is
+     shared with it (see the shared colours below); --primary-dark and
+     --primary-light are site-only hover shades. */
+  --primary: #0088FF;
   --primary-dark: #0066CC;
   --primary-light: #40A9FF;
 
@@ -19,16 +21,79 @@
   --dark-text: #FFFFFF;
   --dark-text-muted: #9CA3AF;
 
-  /* Bridge Status Colors */
-  --status-open: #30D158;
-  --status-closing-soon: #FF9F0A;
-  --status-closed: #FF453A;
-  --status-opening: #FFD60A;
-  --status-unknown: #8E8E93;
+  /* Colours shared with the iOS app. Source of truth:
+     bridge-up-app/docs/status-colours.json (copy values from there, never by
+     eye). These are the app's LIGHT values; .surface-dark below holds the
+     DARK values. Update both blocks together. */
+  --status-open: #34C759;
+  --status-closing-soon: #34C759;
+  --status-closing: #FF383C;
+  --status-closed: #FF383C;
+  --status-opening: #FF8D28;
+  --status-construction: #FF383C;
+  --status-unknown: #AC7F5E;
+  --status-warning-triangle: #FF8D28; /* Closing soon's triangle */
+  --opening-hands: #2C2C2E;
+  --opening-arcs: #34C759; /* also the arrowheads */
+  --construction-head: #8E8E93; /* the handle uses --status-construction */
+  --chart-under-9m: #34C759;
+  --chart-10-15m: #34C759;
+  --chart-16-30m: #00C3D0;
+  --chart-31-60m: #FF8D28;
+  --chart-over-60m: #FF383C;
+  --chart-track: #E5E5EA; /* systemGray5 */
+  --closure-construction: #FF8D28;
+  --closure-other: #8E8E93;
+  --live-indicator: #34C759;
+  --map-marker-disc: #FFFFFF;
+  --map-marker-pressed: #E5E5EA;
+  /* Same in light and dark */
+  --vessel-highlight-closing-soon: #FBBF24;
+  --vessel-highlight-closed: #EF4444;
+  --vessel-wake: #78B4FF;
+}
 
-  /* Gradients */
-  --gradient-hero: linear-gradient(135deg, #0A84FF 0%, #00C7BE 100%);
-  --gradient-dark: linear-gradient(180deg, #0B1929 0%, #132F4C 100%);
+/* Always-dark surfaces (dark sections, the map, popups) use the app's
+   dark-mode values, as the app does on its always-dark surfaces. Put this class on the element that paints the dark background.
+   Every token is set directly here: a token defined as var(--other) on :root
+   would not pick up an override of --other made here. */
+.surface-dark {
+  --primary: #0091FF;
+  --status-open: #30D158;
+  --status-closing-soon: #30D158;
+  --status-closing: #FF4245;
+  --status-closed: #FF4245;
+  --status-opening: #FFD600;
+  --status-construction: #FF4245;
+  --status-unknown: #B78A66;
+  --status-warning-triangle: #FFD600;
+  --opening-hands: #FFD600;
+  --opening-arcs: #30D158;
+  --construction-head: #EBEBF5;
+  --chart-under-9m: #30D158;
+  --chart-10-15m: #30D158;
+  --chart-16-30m: #00D2E0;
+  --chart-31-60m: #FF9230;
+  --chart-over-60m: #FF4245;
+  --chart-track: #2C2C2E; /* systemGray5 */
+  --closure-construction: #FF9230;
+  --closure-other: #8E8E93;
+  --live-indicator: #30D158;
+  --map-marker-disc: #000000;
+  --map-marker-pressed: #2C2C2E;
+}
+
+/* With Increase Contrast (prefers-contrast: more) the app draws the whole
+   construction hammer in the status red, light and dark
+   (status-colours.json constructionHead, Avery 2026-12-10). After both blocks
+   above so it wins; each value set directly, as above. */
+@media (prefers-contrast: more) {
+  :root {
+    --construction-head: #FF383C;
+  }
+  .surface-dark {
+    --construction-head: #FF4245;
+  }
 }
 
 @theme inline {
@@ -45,11 +110,18 @@
   --color-dark-deeper: var(--dark-bg-deeper);
   --color-dark-card: var(--dark-card);
 
+  /* inline keeps the var() in the generated utilities, so .surface-dark
+     overrides reach classes like text-status-open */
   --color-status-open: var(--status-open);
-  --color-status-closing: var(--status-closing-soon);
+  --color-status-closing-soon: var(--status-closing-soon);
+  --color-status-closing: var(--status-closing);
   --color-status-closed: var(--status-closed);
   --color-status-opening: var(--status-opening);
+  --color-status-construction: var(--status-construction);
   --color-status-unknown: var(--status-unknown);
+  --color-closure-construction: var(--closure-construction);
+  --color-closure-other: var(--closure-other);
+  --color-live-indicator: var(--live-indicator);
 }
 
 body {
@@ -115,4 +187,144 @@ html {
 
 .scrollbar-hide::-webkit-scrollbar {
   display: none;
+}
+
+/* "Live" dot, matching the app's LiveIndicator scaled to an 8px dot: a solid
+   dot with a ring that ripples out to 2.5x while fading from 0.8 to 0 (1.5s),
+   then rests for 0.7s. The app strokes a path 2/3 the dot's size with a
+   stroke 1/4 of the dot, centred on the path (SwiftUI stroke, not
+   strokeBorder): here a 2px border on a box inset 1/24 of the dot. */
+.live-dot {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 9999px;
+  background-color: var(--live-indicator);
+}
+
+.live-dot::before {
+  content: "";
+  position: absolute;
+  inset: 4.1667%;
+  border-radius: inherit;
+  border: 2px solid var(--live-indicator);
+  opacity: 0;
+  animation: live-ripple 2.2s infinite;
+}
+
+@keyframes live-ripple {
+  0% {
+    transform: scale(1);
+    opacity: 0.8;
+    animation-timing-function: ease-out;
+  }
+  68.18% {
+    transform: scale(2.5);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2.5);
+    opacity: 0;
+  }
+}
+
+/* Bridge pin size: the app's 38pt disc on touch devices (a CSS px is about an
+   iPhone point there), 34px with a mouse (Avery: 30px read too small on the
+   desktop map, 2026-12-10). Far out the map shrinks pins to 90%
+   (pinScale in components/map/pinGroupLayout.ts). The icon inside is 97.6% of the
+   disc either way (BridgeMap.tsx), so the ring/disc ratio matches the app.
+   Group pins (bridges whose pins would overlap, components/map/
+   bridgePinGroups.ts) are the same disc. */
+.bridge-marker-wrapper,
+.bridge-group-pin {
+  width: 34px;
+  height: 34px;
+}
+
+/* Keep every map marker's z-index (Z_* in BridgeMap.tsx) stacking only among
+   the markers, inside Mapbox's canvas container. Without this the markers
+   share a stacking context with the zoom/attribution control corners
+   (z-index 2), so a pin panned under the +/- buttons drew over them and took
+   their clicks. */
+.mapboxgl-canvas-container {
+  isolation: isolate;
+}
+
+@media (pointer: coarse) {
+  .bridge-marker-wrapper,
+  .bridge-group-pin {
+    width: 38px;
+    height: 38px;
+  }
+}
+
+/* Bridge pins, group pins and boat markers: the app's solid disc, one shade
+   lighter while pressed */
+.bridge-marker-pin,
+.bridge-group-disc,
+.vessel-marker-disc {
+  background-color: var(--map-marker-disc);
+}
+
+.bridge-marker-wrapper:active .bridge-marker-pin,
+.bridge-group-pin:active .bridge-group-disc,
+.vessel-marker-wrapper:active .vessel-marker-disc {
+  background-color: var(--map-marker-pressed);
+}
+
+/* With a pointer, hover shades the disc too (the app's Mac hover) */
+@media (hover: hover) {
+  .bridge-marker-wrapper:hover .bridge-marker-pin,
+  .bridge-group-pin:hover .bridge-group-disc,
+  .vessel-marker-wrapper:hover .vessel-marker-disc {
+    background-color: var(--map-marker-pressed);
+  }
+}
+
+/* Group pin: the status ring cut into one arc per bridge (drawn by
+   bridgePinGroups.ts) with the number of bridges in the middle. Hover scales
+   the disc as on a bridge pin; the move and far-zoom shrink use the disc's
+   own translate and scale, so they never transition. */
+.bridge-group-pin {
+  cursor: pointer;
+  outline: none;
+}
+
+.bridge-group-disc {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  box-shadow: 0 0 8px rgba(0, 0, 0, 0.33);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease-out;
+}
+
+.bridge-group-pin:focus-visible .bridge-group-disc {
+  box-shadow: 0 0 0 2px var(--primary), 0 0 8px rgba(0, 0, 0, 0.33);
+}
+
+/* The face (and the previous one, fading out on top during a change) */
+.bridge-group-face,
+.bridge-group-count {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.bridge-group-count {
+  font: 700 11px/1 var(--font-geist-sans), -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--dark-text);
+}
+
+@media (pointer: coarse) {
+  .bridge-group-count {
+    font-size: 12px;
+  }
 }

@@ -10,7 +10,7 @@ export default function AboutContent() {
   return (
     <>
       <Header />
-      <main className="min-h-screen bg-[var(--dark-bg)]">
+      <main className="surface-dark min-h-screen bg-[var(--dark-bg)]">
         {/* Hero */}
         <section className="pt-40 pb-16 relative overflow-hidden">
           {/* Subtle gradient */}

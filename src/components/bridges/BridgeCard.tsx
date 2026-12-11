@@ -10,9 +10,12 @@ interface Props {
   href: string;
   name: string;
   statText: string;
+  // When a bridge has several tracked spans (Victoria), each gets its own
+  // labelled live status, as on the bridge page; otherwise the one apiId's
+  spans?: { apiId: string; label: string }[];
 }
 
-export function BridgeCard({ apiId, href, name, statText }: Props): React.ReactElement {
+export function BridgeCard({ apiId, href, name, statText, spans }: Props): React.ReactElement {
   return (
     <Link
       href={href}
@@ -36,9 +39,20 @@ export function BridgeCard({ apiId, href, name, statText }: Props): React.ReactE
           <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
         </svg>
       </div>
-      <div className="mt-3">
-        <LiveStatus apiId={apiId} iconSize={28} />
-      </div>
+      {spans ? (
+        <div className="mt-3 flex flex-col gap-3">
+          {spans.map((s) => (
+            <div key={s.apiId}>
+              <div className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-white/60">{s.label}</div>
+              <LiveStatus apiId={s.apiId} />
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="mt-3">
+          <LiveStatus apiId={apiId} />
+        </div>
+      )}
       <div className="mt-4 border-t border-white/10 pt-3 text-sm text-white/60">{statText}</div>
     </Link>
   );

@@ -59,7 +59,7 @@ export function LiveClosures({ apiId }: { apiId: string }): React.ReactElement {
   if (!bridge) {
     return (
       <p className="min-h-[1.5rem] text-xs text-white/40">
-        {loading ? tStatus("checking") : t("noClosures")}
+        {loading ? tStatus("checking") : t("closuresUnavailable")}
       </p>
     );
   }
@@ -84,7 +84,7 @@ export function LiveClosures({ apiId }: { apiId: string }): React.ReactElement {
             <span
               aria-hidden
               className={`h-2 w-2 shrink-0 rounded-full ${
-                fc.type === "Construction" ? "bg-amber-400" : "bg-sky-400"
+                fc.type === "Construction" ? "bg-closure-construction" : "bg-closure-other"
               }`}
             />
             {fc.type === "Construction"

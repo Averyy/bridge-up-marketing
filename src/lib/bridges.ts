@@ -15,6 +15,9 @@ export interface BridgeStatistics {
 export interface BridgePrediction {
   opensIn?: { min: number; max: number };
   closesIn?: { min: number; max: number };
+  // Exact time to the earliest predicted change, in ms (negative once past;
+  // a construction's scheduled end, which its countdown needs to the second)
+  lowerInMs?: number;
 }
 
 // Upcoming closure info (from API)
@@ -60,7 +63,12 @@ export interface BridgeLive {
   last_updated: string;
   predicted: RawPrediction | null;
   upcoming_closures: RawUpcomingClosure[];
+  // First boat of the list below, kept by the backend for clients that read one number
   responsible_vessel_mmsi: number | null;
+  // Every boat the bridge is closing for (a meet is two), in backend order; [] when none or
+  // not closing. Missing from data older than 2026-11-28. Spec: bridge-up
+  // docs/api-reference.md "Responsible boats".
+  responsible_vessel_mmsi_list?: number[];
 }
 
 export interface BridgeData {
@@ -94,7 +102,8 @@ export interface Bridge {
   prediction: BridgePrediction | null;
   upcomingClosure: UpcomingClosure | null;
   futureClosures: FutureClosure[];
-  responsibleVesselMmsi: number | null;
+  // Boats this bridge is closing for, in backend order (see BridgeLive)
+  responsibleVesselMmsis: number[];
 }
 
 // Region with bridges for RegionCards
@@ -166,10 +175,11 @@ function parsePrediction(
   // Based on status, determine if this is opensIn or closesIn
   const normalizedStatus = normalizeStatus(status);
 
+  const lowerInMs = lower.getTime() - now.getTime();
   if (normalizedStatus === "closed" || normalizedStatus === "closing" || normalizedStatus === "construction") {
-    return { opensIn: { min: minMinutes, max: maxMinutes } };
+    return { opensIn: { min: minMinutes, max: maxMinutes }, lowerInMs };
   } else if (normalizedStatus === "closingSoon" || normalizedStatus === "open") {
-    return { closesIn: { min: minMinutes, max: maxMinutes } };
+    return { closesIn: { min: minMinutes, max: maxMinutes }, lowerInMs };
   }
 
   return null;
@@ -329,8 +339,16 @@ export function parseBridgesFromApi(data: BridgesApiResponse): Bridge[] {
     prediction: parsePrediction(bridge.live.predicted, bridge.live.status),
     upcomingClosure: parseUpcomingClosure(bridge.live.upcoming_closures),
     futureClosures: parseFutureClosures(bridge.live.upcoming_closures),
-    responsibleVesselMmsi: bridge.live.responsible_vessel_mmsi ?? null,
+    responsibleVesselMmsis: parseResponsibleVessels(bridge.live),
   }));
+}
+
+// The list when the backend sends it, else the single field (older data), as
+// the iOS app's allResponsibleVesselMmsis does
+function parseResponsibleVessels(live: BridgeLive): number[] {
+  const list = live.responsible_vessel_mmsi_list;
+  if (Array.isArray(list)) return list.filter((mmsi): mmsi is number => typeof mmsi === "number");
+  return live.responsible_vessel_mmsi != null ? [live.responsible_vessel_mmsi] : [];
 }
 
 // Fetch all bridges from the API
@@ -368,6 +386,14 @@ export function formatLastUpdated(isoString: string): string {
 // Type for translation function (compatible with next-intl's useTranslations)
 type TranslationFn = (key: string, params?: Record<string, string | number>) => string;
 
+// The closure type inside the status sentence ("Closing soon for a boat ..."),
+// in the page's language. parseUpcomingClosure stores English words.
+function translateClosureType(t: TranslationFn, type: string): string {
+  if (type === "a boat") return t("closureTypeBoat");
+  if (type === "construction") return t("closureTypeConstruction");
+  return type.toLowerCase();
+}
+
 // Generate translated status info text (source of truth for all components)
 // Priority: upcomingClosure > prediction > fallback (matches iOS BridgeInfoGenerator)
 export function getTranslatedStatusInfoText(
@@ -387,18 +413,24 @@ export function getTranslatedStatusInfoText(
     case "closingSoon":
       // 1. Check upcoming_closures FIRST (highest priority - matches iOS)
       if (upcomingClosure) {
+        const type = translateClosureType(t, upcomingClosure.type);
         if (upcomingClosure.isOverdue) {
           const overdueTime = new Date(upcomingClosure.time);
           const timeStr = overdueTime.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true }).toLowerCase();
-          return t("closingSoonForTypeOverdue", { type: upcomingClosure.type, time: timeStr });
+          return t("closingSoonForTypeOverdue", { type, time: timeStr });
         }
-        return t("closingSoonForTypeIn", { type: upcomingClosure.type, minutes: upcomingClosure.minutesUntil });
+        // Never "in about 0m": the final minute reads 1 (as in the app)
+        return t("closingSoonForTypeIn", { type, minutes: Math.max(1, upcomingClosure.minutesUntil) });
       }
 
       // 2. Fall back to predicted (statistics-based)
       if (prediction?.closesIn) {
         if (prediction.closesIn.min === 0 && prediction.closesIn.max === 0) {
           return t("closingSoonLonger");
+        }
+        // Equal bounds read as one value, not "5-5m" (as in the app)
+        if (prediction.closesIn.min === prediction.closesIn.max) {
+          return t("closingSoonApprox", { min: prediction.closesIn.min });
         }
         return t("closingSoonIn", { min: prediction.closesIn.min, max: prediction.closesIn.max });
       }
@@ -446,9 +478,18 @@ export function getTranslatedStatusInfoText(
 
     case "construction":
       if (prediction?.opensIn) {
-        const min = prediction.opensIn.min;
+        // Construction's lower == upper: the scheduled end. Counted as the
+        // app does: past the end it says so (rather than calling a scheduled
+        // closure "unscheduled"); before it, whole minutes left, and the final
+        // minute still reads 1m, never 0m.
+        const left = prediction.lowerInMs ?? prediction.opensIn.min * 60000;
+        if (left <= 0) return t("constructionLonger");
+        const min = Math.max(1, Math.floor(left / 60000));
         if (min > 24 * 60) {
+          // Days and hours: 47 h is "1d 23h", not a truncated "1d"
           const days = Math.floor(min / (24 * 60));
+          const hours = Math.floor((min % (24 * 60)) / 60);
+          if (hours > 0) return t("constructionDaysHours", { days, hours });
           return t("constructionDays", { days });
         } else if (min >= 60) {
           const hours = Math.floor(min / 60);
@@ -457,101 +498,13 @@ export function getTranslatedStatusInfoText(
             return t("constructionHoursMinutes", { hours, mins });
           }
           return t("constructionHours", { hours });
-        } else if (min > 0) {
-          return t("constructionMinutes", { min });
         }
+        return t("constructionMinutes", { min });
       }
       return t("constructionUnknown");
 
     default:
       return t("statusUnknown");
-  }
-}
-
-// Generate status info text (non-translated, for server-side or fallback usage)
-// Priority: upcomingClosure > prediction > fallback (matches iOS BridgeInfoGenerator)
-export function getStatusInfoText(
-  status: string,
-  prediction: BridgePrediction | null,
-  lastUpdated?: string,
-  upcomingClosure?: UpcomingClosure | null
-): string {
-  switch (status) {
-    case "open":
-      if (lastUpdated) {
-        return `Opened ${formatLastUpdated(lastUpdated)}`;
-      }
-      return "Open";
-
-    case "closingSoon":
-      // 1. Check upcoming_closures FIRST (highest priority - matches iOS)
-      if (upcomingClosure) {
-        if (upcomingClosure.isOverdue) {
-          // Closure time has passed
-          const overdueTime = new Date(upcomingClosure.time);
-          const timeStr = overdueTime.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true }).toLowerCase();
-          return `Closing soon for ${upcomingClosure.type} (was expected at ${timeStr})`;
-        }
-        // Closure time is in future and < 60 min away
-        return `Closing soon for ${upcomingClosure.type} in about ${upcomingClosure.minutesUntil}m`;
-      }
-
-      // 2. Fall back to predicted (statistics-based)
-      if (prediction?.closesIn) {
-        if (prediction.closesIn.min === 0 && prediction.closesIn.max === 0) {
-          return "Closing soon (longer than usual)";
-        }
-        return `Closing soon in ${prediction.closesIn.min}-${prediction.closesIn.max}m`;
-      }
-
-      // 3. Default fallback
-      return "Closing soon";
-
-    case "closing":
-      return "Just missed it, the bridge is closing";
-
-    case "closed":
-      if (prediction?.opensIn) {
-        if (prediction.opensIn.min === 0 && prediction.opensIn.max === 0) {
-          if (lastUpdated) {
-            return `Closed ${formatLastUpdated(lastUpdated)} (longer than usual)`;
-          }
-          return "Closed (longer than usual)";
-        }
-        if (prediction.opensIn.min === prediction.opensIn.max) {
-          return `Closed, opens in ~${prediction.opensIn.min}m`;
-        }
-        return `Closed, opens in ${prediction.opensIn.min}-${prediction.opensIn.max}m`;
-      }
-      if (lastUpdated) {
-        return `Closed ${formatLastUpdated(lastUpdated)} (longer than usual)`;
-      }
-      return "Closed (longer than usual)";
-
-    case "opening":
-      return "Will be open in a few moments";
-
-    case "construction":
-      if (prediction?.opensIn) {
-        const min = prediction.opensIn.min;
-        if (min > 24 * 60) {
-          const days = Math.floor(min / (24 * 60));
-          return `Closed for construction, opens in ${days}d`;
-        } else if (min >= 60) {
-          const hours = Math.floor(min / 60);
-          const mins = min % 60;
-          if (mins > 0) {
-            return `Closed for construction, opens in ${hours}h ${mins}m`;
-          }
-          return `Closed for construction, opens in ${hours}h`;
-        } else if (min > 0) {
-          return `Closed for construction, opens in ${min}m`;
-        }
-      }
-      return "Closed for unscheduled construction, unknown opening";
-
-    default:
-      return "Bridge status is unknown or unavailable";
   }
 }
 

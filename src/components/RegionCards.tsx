@@ -12,37 +12,32 @@ interface StatusStyle {
   text: string;
 }
 
-// Status colors from iOS app spec
+// Status chip: text in the status colour (tokens shared with the iOS app; the
+// glass cards are .surface-dark so they get the dark values) on a tint of the
+// same colour. The tint matches the app's chips: 10% on light, 20% on dark.
 function getStatusColors(status: string, isGlass: boolean): StatusStyle {
   const colors = {
-    // Open: #30D158
     open: isGlass
-      ? { bg: "bg-[#30D158]/20", text: "text-[#30D158]" }
-      : { bg: "bg-[#30D158]/15", text: "text-[#30D158]" },
-    // Closed: #FF453A
+      ? { bg: "bg-status-open/20", text: "text-status-open" }
+      : { bg: "bg-status-open/10", text: "text-status-open" },
     closed: isGlass
-      ? { bg: "bg-[#FF453A]/20", text: "text-[#FF453A]" }
-      : { bg: "bg-[#FF453A]/15", text: "text-[#FF453A]" },
-    // Closing: #FF453A
+      ? { bg: "bg-status-closed/20", text: "text-status-closed" }
+      : { bg: "bg-status-closed/10", text: "text-status-closed" },
     closing: isGlass
-      ? { bg: "bg-[#FF453A]/20", text: "text-[#FF453A]" }
-      : { bg: "bg-[#FF453A]/15", text: "text-[#FF453A]" },
-    // Closing Soon: #30D158 (green base, like open)
+      ? { bg: "bg-status-closing/20", text: "text-status-closing" }
+      : { bg: "bg-status-closing/10", text: "text-status-closing" },
     closingSoon: isGlass
-      ? { bg: "bg-[#30D158]/20", text: "text-[#30D158]" }
-      : { bg: "bg-[#30D158]/15", text: "text-[#30D158]" },
-    // Opening: #FFD60A
+      ? { bg: "bg-status-closing-soon/20", text: "text-status-closing-soon" }
+      : { bg: "bg-status-closing-soon/10", text: "text-status-closing-soon" },
     opening: isGlass
-      ? { bg: "bg-[#FFD60A]/20", text: "text-[#FFD60A]" }
-      : { bg: "bg-[#FFD60A]/15", text: "text-[#FFD60A]" },
-    // Construction: #FF453A
+      ? { bg: "bg-status-opening/20", text: "text-status-opening" }
+      : { bg: "bg-status-opening/10", text: "text-status-opening" },
     construction: isGlass
-      ? { bg: "bg-[#FF453A]/20", text: "text-[#FF453A]" }
-      : { bg: "bg-[#FF453A]/15", text: "text-[#FF453A]" },
-    // Unknown: #98989D
+      ? { bg: "bg-status-construction/20", text: "text-status-construction" }
+      : { bg: "bg-status-construction/10", text: "text-status-construction" },
     unknown: isGlass
-      ? { bg: "bg-[#98989D]/20", text: "text-[#98989D]" }
-      : { bg: "bg-[#98989D]/15", text: "text-[#98989D]" },
+      ? { bg: "bg-status-unknown/20", text: "text-status-unknown" }
+      : { bg: "bg-status-unknown/10", text: "text-status-unknown" },
   };
   return colors[status as keyof typeof colors] || colors.unknown;
 }
@@ -99,7 +94,7 @@ export function RegionCards({
     const isHovered = hoveredCard === area.id;
 
     const cardClasses = isGlass
-      ? `bg-black/60 backdrop-blur-xl border hover:bg-black/70 ${isSelected ? "border-[var(--primary)] bg-black/70" : "border-white/10"}`
+      ? `surface-dark bg-black/60 backdrop-blur-xl border hover:bg-black/70 ${isSelected ? "border-[var(--primary)] bg-black/70" : "border-white/10"}`
       : "bg-white border border-gray-100 shadow-sm hover:shadow-lg hover:border-[var(--primary)]/20";
 
     const titleClasses = isGlass ? "text-white" : "text-[var(--foreground)]";

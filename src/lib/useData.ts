@@ -61,6 +61,12 @@ function useDataInternal(): DataContextValue {
   const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const pollIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const mountedRef = useRef(true);
+  // Counts boats updates: each WebSocket boats message and each REST /boats
+  // request. A REST response is applied only if nothing newer happened while
+  // it was in flight: boats load independently of bridges, so a slow (or
+  // 10 s-cached) REST body can land after the socket's newer snapshot, or
+  // after a later REST request, and must not replace it.
+  const boatsVersionRef = useRef(0);
 
   // Cleanup function to clear all timers
   const clearTimers = () => {
@@ -79,27 +85,31 @@ function useDataInternal(): DataContextValue {
     mountedRef.current = true;
     let ws: WebSocket | null = null;
 
-    // Fetch via REST for immediate data
+    // Fetch via REST for immediate data. Bridges and boats load independently,
+    // as in the app (which fetches bridges on their own): bridge status never
+    // waits on, or fails with, /boats. `error` reports the bridges request only.
     const fetchData = async () => {
+      if (!mountedRef.current) return;
+      const boatsVersion = ++boatsVersionRef.current;
+      fetchVessels()
+        .then((vesselsData) => {
+          if (mountedRef.current && boatsVersionRef.current === boatsVersion) setVessels(vesselsData);
+        })
+        .catch((err) => debugError("Failed to fetch boats:", err));
       try {
-        if (!mountedRef.current) return;
         setError(null);
 
-        const [bridgesData, vesselsData] = await Promise.all([
-          fetchBridges(),
-          fetchVessels(),
-        ]);
+        const bridgesData = await fetchBridges();
 
         if (!mountedRef.current) return;
 
         setBridges(bridgesData);
         setRegions(groupBridgesByRegion(bridgesData));
-        setVessels(vesselsData);
         setLastUpdated(new Date());
       } catch (err) {
         if (!mountedRef.current) return;
         setError(err instanceof Error ? err.message : "Failed to fetch data");
-        debugError("Failed to fetch data:", err);
+        debugError("Failed to fetch bridges:", err);
       } finally {
         if (mountedRef.current) {
           setLoading(false);
@@ -193,6 +203,7 @@ function useDataInternal(): DataContextValue {
                 // Validate message structure before parsing
                 if (msg.data?.vessels) {
                   const parsedVessels = parseVesselsFromApi(msg.data);
+                  boatsVersionRef.current += 1;
                   setVessels(parsedVessels);
                   setLastUpdated(new Date());
                 }
@@ -277,23 +288,26 @@ function useDataInternal(): DataContextValue {
   const refetch = async () => {
     if (!mountedRef.current) return;
 
+    // Bridges and boats independently, as in fetchData
+    const boatsVersion = ++boatsVersionRef.current;
+    fetchVessels()
+      .then((vesselsData) => {
+        if (mountedRef.current && boatsVersionRef.current === boatsVersion) setVessels(vesselsData);
+      })
+      .catch((err) => debugError("Failed to fetch boats:", err));
     try {
       setError(null);
-      const [bridgesData, vesselsData] = await Promise.all([
-        fetchBridges(),
-        fetchVessels(),
-      ]);
+      const bridgesData = await fetchBridges();
 
       if (!mountedRef.current) return;
 
       setBridges(bridgesData);
       setRegions(groupBridgesByRegion(bridgesData));
-      setVessels(vesselsData);
       setLastUpdated(new Date());
     } catch (err) {
       if (!mountedRef.current) return;
       setError(err instanceof Error ? err.message : "Failed to fetch data");
-      debugError("Failed to fetch data:", err);
+      debugError("Failed to fetch bridges:", err);
     }
   };
 

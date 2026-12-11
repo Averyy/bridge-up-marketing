@@ -12,7 +12,7 @@ export function Features() {
   return (
     <>
       {/* Two Feature Boxes Section */}
-      <section className="relative bg-[var(--dark-bg)] py-16 lg:py-24">
+      <section className="surface-dark relative bg-[var(--dark-bg)] py-16 lg:py-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           {/* Section Header */}
           <motion.div

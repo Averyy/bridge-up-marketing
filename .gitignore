@@ -53,3 +53,7 @@ seo-baseline-*.md
 
 # codex-dobby run artifacts
 .codex-dobby/
+
+# Playwright MCP session artefacts
+.playwright-mcp/
+.dobby/

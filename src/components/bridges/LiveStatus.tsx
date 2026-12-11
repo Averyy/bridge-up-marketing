@@ -15,16 +15,22 @@ interface Props {
   className?: string;
 }
 
+// The app shows every status icon at one size (a 26pt ring); 34px gives the
+// same ring with our artwork (ring = 75.5% of the icon box).
 export function LiveStatus({
   apiId,
-  iconSize = 32,
+  iconSize = 34,
   className = "",
 }: Props): React.ReactElement {
   const t = useTranslations("bridgeStatus");
   const { bridges, loading } = useData();
   const bridge = bridges.find((b) => b.id === apiId);
 
-  if (!bridge) {
+  // Grey placeholder while loading, or when no bridge data arrived at all
+  // (fetch failed; the WebSocket may still deliver). Once data has loaded, a
+  // bridge missing from it shows as Unknown, with the brown icon and label,
+  // as the app shows any status it doesn't recognise.
+  if (!bridge && (loading || bridges.length === 0)) {
     const text = loading ? t("checking") : t("statusUnknown");
     return (
       <div className={`flex min-h-[2.75rem] items-center gap-3 ${className}`}>
@@ -38,19 +44,22 @@ export function LiveStatus({
     );
   }
 
-  const color = getStatusIconColor(bridge.status);
-  const label = t(bridge.status);
-  const info = getTranslatedStatusInfoText(
-    t,
-    bridge.status,
-    bridge.prediction,
-    bridge.lastUpdated,
-    bridge.upcomingClosure
-  );
+  const status = bridge?.status ?? "unknown";
+  const color = getStatusIconColor(status);
+  const label = t(status);
+  const info = bridge
+    ? getTranslatedStatusInfoText(
+        t,
+        bridge.status,
+        bridge.prediction,
+        bridge.lastUpdated,
+        bridge.upcomingClosure
+      )
+    : t("statusUnknown");
 
   return (
     <div className={`flex min-h-[2.75rem] items-center gap-3 ${className}`}>
-      <BridgeStatusIcon status={bridge.status} size={iconSize} />
+      <BridgeStatusIcon status={status} size={iconSize} />
       <div className="min-w-0">
         <div className="text-lg font-semibold leading-tight" style={{ color }}>
           {label}

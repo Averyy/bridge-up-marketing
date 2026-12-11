@@ -48,7 +48,7 @@ export function Footer() {
   };
 
   return (
-    <footer className="bg-[var(--dark-bg)] text-white">
+    <footer className="surface-dark bg-[var(--dark-bg)] text-white">
       <div className="mx-auto max-w-7xl pl-6 pr-4 sm:px-6 lg:px-8 py-12 lg:py-16">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-8 lg:gap-12">
           {/* Brand Column */}

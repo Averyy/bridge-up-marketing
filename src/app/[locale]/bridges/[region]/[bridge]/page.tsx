@@ -183,7 +183,7 @@ export default async function BridgePage({ params }: Props) {
   return (
     <>
       <Header />
-      <main className="relative min-h-screen overflow-hidden bg-[var(--dark-bg)] text-white">
+      <main className="surface-dark relative min-h-screen overflow-hidden bg-[var(--dark-bg)] text-white">
         <div aria-hidden className="pointer-events-none absolute inset-0">
           <div className="absolute -top-24 right-1/4 h-[460px] w-[460px] rounded-full bg-[var(--primary)]/10 blur-3xl" />
         </div>
@@ -226,15 +226,15 @@ export default async function BridgePage({ params }: Props) {
               <div className="flex flex-col gap-4 sm:flex-row sm:gap-10">
                 {editorial.spans.map((s) => (
                   <div key={s.apiId}>
-                    <div className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-white/40">
+                    <div className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-white/60">
                       {s.label}
                     </div>
-                    <LiveStatus apiId={s.apiId} iconSize={32} />
+                    <LiveStatus apiId={s.apiId} />
                   </div>
                 ))}
               </div>
             ) : (
-              <LiveStatus apiId={apiId} iconSize={36} />
+              <LiveStatus apiId={apiId} />
             )}
           </div>
 
@@ -325,6 +325,7 @@ export default async function BridgePage({ params }: Props) {
                     href={b.href}
                     name={b.name}
                     statText={b.statText}
+                    spans={b.spans}
                   />
                 ))}
               </div>

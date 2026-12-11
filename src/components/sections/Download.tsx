@@ -7,7 +7,7 @@ export function Download() {
   const t = useTranslations("download");
 
   return (
-    <section id="download" className="bg-[var(--dark-bg)] py-24 lg:py-32 relative overflow-hidden">
+    <section id="download" className="surface-dark bg-[var(--dark-bg)] py-24 lg:py-32 relative overflow-hidden">
       {/* Background gradient */}
       <div className="absolute inset-0 bg-gradient-to-b from-[var(--dark-bg)] via-[var(--dark-card)] to-[var(--dark-bg)]" />
 

@@ -25,7 +25,7 @@ export default function PricingContent() {
       <Header />
       <main className="min-h-screen">
         {/* Hero + Pricing Card - Unified Dark Background */}
-        <section className="bg-[var(--dark-bg)] pt-32 pb-24 relative overflow-hidden">
+        <section className="surface-dark bg-[var(--dark-bg)] pt-32 pb-24 relative overflow-hidden">
           {/* Background effects */}
           <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-[var(--primary)]/10 rounded-full blur-3xl" />
           <div className="absolute bottom-0 left-0 w-[400px] h-[400px] bg-cyan-500/10 rounded-full blur-3xl" />
@@ -75,12 +75,9 @@ export default function PricingContent() {
                 <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-8">
                   {/* Left side - Price */}
                   <div>
-                    <div className="inline-flex items-center gap-2 rounded-full bg-green-500/20 px-4 py-2 border border-green-500/30 mb-6">
-                      <span className="relative flex h-2 w-2">
-                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-green-500 opacity-75"></span>
-                        <span className="relative inline-flex h-2 w-2 rounded-full bg-green-500"></span>
-                      </span>
-                      <span className="text-green-400 text-sm font-medium">
+                    <div className="inline-flex items-center gap-2 rounded-full bg-live-indicator/20 px-4 py-2 border border-live-indicator/30 mb-6">
+                      <span className="live-dot" aria-hidden />
+                      <span className="text-live-indicator text-sm font-medium">
                         {t("card.badge")}
                       </span>
                     </div>

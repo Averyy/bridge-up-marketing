@@ -53,10 +53,10 @@ const rightPositions = [
   { position: "-right-20 sm:-right-10 lg:right-[8%] top-[80%] lg:top-[80%]", delay: 0.95, floatDuration: 5.5 },
 ];
 
-// Dark background for icon container
-function getStatusBg(): string {
-  return "bg-[#0A0A0A] border border-[#1a1a1a]";
-}
+// Status icon on the white cards: light-mode colours with no disc, as the
+// app's light-mode bridge rows draw it (the black disc is only for map pins on
+// the dark map). The box is 32px (36px on lg), close to the app's row icon.
+const STATUS_BADGE_ICON_SIZE = "100%";
 
 export function Hero() {
   const { bridges } = useData();
@@ -147,10 +147,7 @@ export function Hero() {
         >
           {/* Eyebrow Tag */}
           <motion.div variants={item} className="inline-flex items-center gap-2 rounded-full bg-white/80 backdrop-blur-sm border border-gray-200/60 px-4 py-2 mb-6 shadow-sm">
-            <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--status-open)] opacity-75"></span>
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-[var(--status-open)]"></span>
-            </span>
+            <span className="live-dot" aria-hidden />
             <span className="text-sm font-medium text-gray-700">{t("eyebrow")}</span>
           </motion.div>
 
@@ -242,10 +239,8 @@ export function Hero() {
                         className="bg-white rounded-2xl shadow-xl shadow-gray-900/15 p-2.5 lg:p-3.5 max-w-[180px] lg:max-w-[220px] cursor-pointer"
                       >
                         <div className="flex items-center gap-2 lg:gap-3">
-                          <div className={`w-8 h-8 lg:w-9 lg:h-9 rounded-full flex items-center justify-center shrink-0 ${getStatusBg()}`}>
-                            <div style={card.status === "closingSoon" ? { transform: "translateY(3px)" } : undefined}>
-                              <BridgeStatusIcon status={card.status} size={32} />
-                            </div>
+                          <div className={`w-8 h-8 lg:w-9 lg:h-9 flex items-center justify-center shrink-0`}>
+                            <BridgeStatusIcon status={card.status} size={STATUS_BADGE_ICON_SIZE} />
                           </div>
                           <div className="min-w-0">
                             <p className="font-semibold text-xs lg:text-sm text-gray-900 truncate">
@@ -292,10 +287,8 @@ export function Hero() {
                         className="bg-white rounded-2xl shadow-xl shadow-gray-900/15 p-2.5 lg:p-3.5 max-w-[180px] lg:max-w-[220px] cursor-pointer"
                       >
                         <div className="flex items-center gap-2 lg:gap-3">
-                          <div className={`w-8 h-8 lg:w-9 lg:h-9 rounded-full flex items-center justify-center shrink-0 ${getStatusBg()}`}>
-                            <div style={card.status === "closingSoon" ? { transform: "translateY(3px)" } : undefined}>
-                              <BridgeStatusIcon status={card.status} size={32} />
-                            </div>
+                          <div className={`w-8 h-8 lg:w-9 lg:h-9 flex items-center justify-center shrink-0`}>
+                            <BridgeStatusIcon status={card.status} size={STATUS_BADGE_ICON_SIZE} />
                           </div>
                           <div className="min-w-0">
                             <p className="font-semibold text-xs lg:text-sm text-gray-900 truncate">

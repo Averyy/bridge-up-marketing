@@ -144,12 +144,33 @@ export async function fetchVessels(): Promise<Vessel[]> {
   return parseVesselsFromApi(data);
 }
 
-// Format speed for display
-export function formatSpeed(speedKnots: number): string {
-  if (speedKnots < 0.5) {
-    return "Stationary";
+// Format speed for display, in the page's language (t = the "bridges" namespace).
+// "Stationary" below 0.1 kn, as in the app's speed text (0.5 kn is only the
+// map marker's moving/stationary threshold).
+export function formatSpeed(
+  speedKnots: number,
+  t: (key: string, params?: Record<string, string | number>) => string,
+  locale: string
+): string {
+  if (speedKnots < 0.1) {
+    return t("vesselStationary");
   }
-  return `${speedKnots.toFixed(1)} knots`;
+  const speed = speedKnots.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  return t("vesselKnots", { speed });
+}
+
+// Name of the source a vessel's position came from, as the iOS app shows it
+// (VesselInfoGenerator.formatSource). Our own receivers arrive as "udp:udp1",
+// "udp:udp2"… (parsed to "udp1"…) and read "Antenna 1", "Antenna 2"; any other
+// udp receiver is just "Antenna". Other sources are shown as sent.
+export function formatVesselSource(
+  source: string,
+  t: (key: string, params?: Record<string, string | number>) => string
+): string {
+  const numbered = /^udp(\d+)$/.exec(source);
+  if (numbered) return t("vesselAntennaNumber", { number: Number(numbered[1]) });
+  if (source.startsWith("udp")) return t("vesselAntenna");
+  return source;
 }
 
 // Format vessel dimensions for display

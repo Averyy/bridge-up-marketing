@@ -8,14 +8,19 @@ import { useData } from "@/lib/useData";
 import { useTranslations } from "next-intl";
 import dynamic from "next/dynamic";
 
+function MapLoading() {
+  const t = useTranslations("bridges");
+  return (
+    <div className="w-full h-full bg-[#0a0a0a] flex items-center justify-center">
+      <div className="text-white/60">{t("loadingMap")}</div>
+    </div>
+  );
+}
+
 // Dynamically import the map component to avoid SSR issues
 const BridgeMap = dynamic(() => import("@/components/BridgeMap"), {
   ssr: false,
-  loading: () => (
-    <div className="w-full h-full bg-[#0a0a0a] flex items-center justify-center">
-      <div className="text-white/60">Loading map...</div>
-    </div>
-  ),
+  loading: () => <MapLoading />,
 });
 
 function BridgesMapContent() {
@@ -135,8 +140,9 @@ function BridgesMapContent() {
         </div>
       </div>
 
-      {/* Desktop: Full region cards overlay - bottom */}
-      <div className="absolute bottom-6 left-0 right-0 pointer-events-none z-10 px-4 lg:px-8 hidden lg:block">
+      {/* Desktop: Full region cards overlay - bottom. lg:px-14 keeps them
+          clear of the map's +/- and compass buttons on narrower windows. */}
+      <div className="absolute bottom-6 left-0 right-0 pointer-events-none z-10 px-4 lg:px-14 hidden lg:block">
         <div className="max-w-6xl mx-auto">
           <RegionCards
             variant="glass"
@@ -157,7 +163,7 @@ export default function BridgesContent() {
       <Header forceScrolled />
       {/* Full-viewport map in normal flow (not fixed) so the crawlable directory
           section and footer below it are reachable by scrolling. */}
-      <main className="relative h-dvh bg-[var(--dark-bg)] overflow-hidden">
+      <main className="surface-dark relative h-dvh bg-[var(--dark-bg)] overflow-hidden">
         <Suspense
           fallback={
             <div className="w-full h-full bg-[#0a0a0a] flex items-center justify-center">

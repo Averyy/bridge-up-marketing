@@ -51,7 +51,7 @@ export default async function BridgesPage({ params }: Props) {
       {/* Server-rendered directory below the full-viewport map: without it the
           page is an empty client-side shell to crawlers (the map is ssr:false),
           which is why the fr/es variants sat in "Crawled - currently not indexed". */}
-      <section className="bg-[var(--dark-bg)] text-white border-t border-white/10">
+      <section className="surface-dark bg-[var(--dark-bg)] text-white border-t border-white/10">
         <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:px-8 lg:py-16">
           <h1 className="text-xl font-semibold mb-4">{t("directoryTitle")}</h1>
           <div className="space-y-3 text-sm leading-relaxed text-[var(--dark-text-muted)]">
@@ -80,6 +80,7 @@ export default async function BridgesPage({ params }: Props) {
                     href={c.href}
                     name={c.name}
                     statText={c.statText}
+                    spans={c.spans}
                   />
                 ))}
               </div>

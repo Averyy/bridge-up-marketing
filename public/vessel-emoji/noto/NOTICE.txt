@@ -1,0 +1,7 @@
+These boat images are derived from Noto Emoji by Google
+(https://github.com/googlefonts/noto-emoji, commit 99701e07, 2D SVGs: emoji_u1f6e5, emoji_u1f6a2,
+emoji_u1f6f3, emoji_u26f4, emoji_u26f5), licensed under the Apache License, Version 2.0
+(LICENSE-Apache-2.0.txt; the repository's font licence is LICENSE-noto-emoji.txt).
+
+Changes made for Bridge Up: rendered to PNG, cropped, scaled and re-centred
+(design/vessel-emoji/build-noto.mjs in the bridge-up-marketing repository).

@@ -152,10 +152,10 @@ export function Header({ forceScrolled = false }: HeaderProps) {
                 >
                   {link.label}
                   {link.href === "/bridges" && (
-                    <span className="relative flex h-2 w-2">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-500 opacity-75"></span>
-                      <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
-                    </span>
+                    <span
+                      className={`live-dot ${showPillNav || useLightText ? "surface-dark" : ""}`}
+                      aria-hidden
+                    />
                   )}
                 </Link>
               ))}
@@ -252,7 +252,7 @@ export function Header({ forceScrolled = false }: HeaderProps) {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2 }}
-              className="fixed inset-0 bg-black/20 backdrop-blur-sm z-50 md:hidden"
+              className="fixed inset-0 bg-black/20 backdrop-blur-sm z-50 lg:hidden"
               onClick={() => setMobileMenuOpen(false)}
             />
 
@@ -262,7 +262,7 @@ export function Header({ forceScrolled = false }: HeaderProps) {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -20 }}
               transition={{ duration: 0.2, ease: "easeOut" }}
-              className="fixed top-4 left-4 right-4 bg-white rounded-2xl shadow-2xl z-50 md:hidden overflow-hidden"
+              className="fixed top-4 left-4 right-4 bg-white rounded-2xl shadow-2xl z-50 lg:hidden overflow-hidden"
             >
               {/* Header Row */}
               <div className="flex items-center justify-between p-4 border-b border-gray-100">
@@ -318,10 +318,7 @@ export function Header({ forceScrolled = false }: HeaderProps) {
                       </span>
                       <span className="font-medium">{link.label}</span>
                       {link.href === "/bridges" && (
-                        <span className="relative flex h-2 w-2 ml-auto">
-                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-500 opacity-75"></span>
-                          <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
-                        </span>
+                        <span className="live-dot ml-auto" aria-hidden />
                       )}
                     </Link>
                   ))}
