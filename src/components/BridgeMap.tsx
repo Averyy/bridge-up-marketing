@@ -76,13 +76,19 @@ const Z_BRIDGE_RAISED = "4";
 // reached by click-pinning first.
 const HOVER_CLOSE_GRACE_MS = 200;
 
+// Status text in the map's cards. Opening reads green here, not the app's
+// yellow (Avery, 2026-12-11); its icon keeps the app's colours.
+const cardStatusColor = (status: string): string =>
+  status === "opening" ? "var(--status-open)" : getStatusIconColor(status);
+
 // Status chip in a group's list card, as on the region cards' glass chips
+// (Opening green, as above)
 const GROUP_CHIP_CLASSES: Record<string, string> = {
   open: "bg-status-open/20 text-status-open",
   closed: "bg-status-closed/20 text-status-closed",
   closing: "bg-status-closing/20 text-status-closing",
   closingSoon: "bg-status-closing-soon/20 text-status-closing-soon",
-  opening: "bg-status-opening/20 text-status-opening",
+  opening: "bg-status-open/20 text-status-open",
   construction: "bg-status-construction/20 text-status-construction",
   unknown: "bg-status-unknown/20 text-status-unknown",
 };
@@ -1627,7 +1633,7 @@ export default function BridgeMap({ focusedRegion, onRegionClear }: BridgeMapPro
               <BridgeStatusIcon status={selectedItem.status} size={18} />
               <span
                 className="text-xs font-semibold uppercase tracking-wide"
-                style={{ color: getStatusIconColor(selectedItem.status) }}
+                style={{ color: cardStatusColor(selectedItem.status) }}
               >
                 {getStatusText(selectedItem.status)}
               </span>
