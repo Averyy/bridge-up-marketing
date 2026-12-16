@@ -22,7 +22,8 @@ import { buildGulls } from './gulls.js'
 import { lightNow, onLight, startLight, turn, whenLive } from './light.js'
 import { FLIGHTS, itinerary, offLine } from './map.js'
 import { SAY, esc, clock, coming, icon, kindly, live, title, words, answer, works, ago, fresh, paint } from './words.js'
-import { href, intlLocale, t as tr } from './lang.js'
+import { href, intlLocale, t as tr, tenth } from './lang.js'
+import { detour, instead, opening } from './opening.js'
 
 const $ = (s) => document.querySelector(s) ?? document.createElement('div') // a bridge's own page has the stage but not the map's panels
 const body = document.body, film = $('#film'), stage = $('#stage'), canvas = $('#view'), q = new URLSearchParams(location.search)
@@ -230,9 +231,10 @@ const shipShot = (s, open) => fitTo({ u: s.u, x: 0, y: s.top * 0.3, dist: 400, a
 const lockShot = (f, open) => fitTo({ u: f.u, x: 0, y: 8, dist: 700, az: 214, el: 21, sx: 0, sy: 0 }, [f.from, f.to].flatMap((u) => [-34, 34].map((l) => { const q = pose(u, l, {}); return [q.x, bankY(u), q.z] })), 320, 1250, open)
 /** Where the opening picture may put its bridge: beside the words on a wide screen, between the card and the button on a phone. Read once a second at most, never while drawing. */
 function heroRoom() {
+  if (!solo && narrow()) { const c = $('.now'), top = $('.bar').offsetHeight + 16, foot = c.offsetTop + c.offsetHeight; return [[14, top, SW - 14, Math.max(top + 120, Math.min(c.offsetTop, foot - 238) - 16)]] }
   const o = stage.getBoundingClientRect(), box = (sel) => { const e = $(sel), r = e && e.offsetWidth ? e.getBoundingClientRect() : null; return r && { l: r.left - o.left, t: r.top - o.top, r: r.right - o.left, b: r.bottom - o.top } }
   if (narrow()) { const a = box('#answer'), m = box('.more .line'), top = (a?.b ?? SH * 0.45) + 44; return [[14, top, SW - 14, Math.max(top + 120, (m?.t ?? SH - 70) - 12)]] }
-  const h = box('.say h1'), a = box('#answer'), right = SW - Math.max(44, SW * 0.05), floor = SH * 0.84, left = Math.min(SW * 0.58, Math.max(h?.r ?? 0, a?.r ?? 0) + 52), out = [[left, 92, right, floor]]
+  const h = box('.say h1'), a = box('#answer'), right = SW - Math.max(44, SW * 0.05), floor = SH * 0.84, left = Math.min(SW * 0.58, Math.max(h?.r ?? 0, a?.r ?? 0, solo ? 0 : Math.min(SW * 0.43, 787) - 52) + 52), out = [[left, 92, right, floor]]
   if (a && h && a.r + 40 < left && h.b + 28 < floor - 160) out.push([a.r + 40, h.b + 28, right, floor]) // a low bridge may also use the space beside the card, below the headline
   return out
 }
@@ -252,7 +254,7 @@ const PV = new THREE.Vector3(), onProbe = (pts) => { const b = [1e9, 1e9, -1e9, 
 function fitIn(shot, pts, [l, t, r, d], least, most) {
   probe.aspect = SW / SH; probe.fov = ANGLE; probe.updateProjectionMatrix()
   for (let k = 0; k < 7; k++) { aimProbe(shot); const b = onProbe(pts); shot.dist = clamp(shot.dist * Math.max((b[2] - b[0]) / (r - l), (b[3] - b[1]) / (d - t)), least, most) }
-  aimProbe(shot); const b = onProbe(pts); shot.sx = ((l + r) / 2 - (b[0] + b[2]) / 2) / SW; shot.sy = (narrow() ? (t + d) / 2 - (b[1] + b[3]) / 2 : d - b[3]) / SH
+  aimProbe(shot); const b = onProbe(pts); shot.sx = ((l + r) / 2 - (b[0] + b[2]) / 2) / SW; shot.sy = (narrow() ? (t + d) / 2 - (b[1] + b[3]) / 2 + (solo ? 0 : (r - l) * 0.16 * Math.max(0, 1 - (b[3] - b[1]) / ((r - l) * 0.6))) : d - b[3]) / SH
   return shot
 }
 /** How much of the bridge a ship hides from this camera: the share of its outline behind hulls that are nearer than it is. */
@@ -283,8 +285,9 @@ function leafToMiddle(shot, b, room) {
   shot.sx = clamp(want, Math.min(...slack), Math.max(...slack)) / SW
   return shot
 }
+const heroTurn = (b) => { const look = b.look?.[0] ?? 0; return !solo && narrow() ? (look < -90 ? -184 : -4) : look }
 function heroShot(b, far) {
-  const [turn, tilt] = b.look ?? [0, 0], pts = bridgePoints(b), box = heroRoom(), ships = fleet ? trulyBy(b).filter((s) => s.L > 60 && s.group.visible) : []
+  const turn = heroTurn(b), tilt = b.look?.[1] ?? 0, pts = bridgePoints(b), box = heroRoom(), ships = fleet ? trulyBy(b).filter((s) => s.L > 60 && s.group.visible) : []
   let best = null
   for (const el of [2.4 + tilt, 6, 9, 12]) {
     const shot = box.map((room) => leafToMiddle(fitIn({ u: b.u, x: 0, y: 2, dist: 300, az: 190 + turn + (far ? 180 : 0), el, sx: 0, sy: 0 }, pts, room, 120, 900), b, room)).sort((x, y) => x.dist - y.dist)[0], hidden = hiddenBy(shot, pts, ships) // whichever room lets it be drawn largest
@@ -309,7 +312,7 @@ function heroSide(b, settled_) {
 function heroFrame(b) {
   const fresh = heroCam.id !== b.id
   if (fresh) { heroCam.far = false; heroCam.since = -1e9; heroCam.want = 0; heroCam.pin = null }
-  const goal = (fresh || heroCam.snap ? heroSide(b, false) : heroShot(b, heroCam.far)).shot; heroCam.goal = goal; heroCam.base = 190 + (b.look?.[0] ?? 0)
+  const goal = (fresh || heroCam.snap ? heroSide(b, false) : heroShot(b, heroCam.far)).shot; heroCam.goal = goal; heroCam.base = 190 + heroTurn(b)
   if (heroCam.id !== b.id || !heroCam.now || heroCam.snap) { heroCam.now = { ...goal }; heroCam.id = b.id; heroCam.v = {} }
   return heroCam.now
 }
@@ -490,7 +493,7 @@ document.fonts?.ready.then(forgetSizes)
 document.fonts?.addEventListener('loadingdone', forgetSizes)
 const onScreen = (x, y, z) => { v3.set(x, y, z).project(camera); return v3.z < 1 ? [(v3.x * 0.5 + 0.5) * SW, (-v3.y * 0.5 + 0.5) * SH] : null }
 /** What a ship is doing, in two words. */
-const doing = (s) => { const l = inLock(s); return l ? tr('inLockLower', { number: l.no }) : s.v.knots > 0.4 ? tr('knots', { count: s.v.knots.toFixed(1) }) : tr('stoppedLower') }
+const doing = (s) => { const l = inLock(s); return l ? tr('inLockLower', { number: l.no }) : s.v.knots > 0.4 ? tr('knots', { count: tenth(s.v.knots) }) : tr('stoppedLower') }
 const mid_ = {}, part_ = {}, DOWN = new Set(['open', 'closingSoon', 'closing', 'opening'])
 /** Is she behind the words? Being close is not enough, for she may be at our back or off to the right. So look along her, stern to bow, at the rail, the deck and the wheelhouse. */
 const behindWords = (s) => {
@@ -681,17 +684,6 @@ const shipLine = (c, bold = false) => {
   return tr(c.length > 1 ? 'shipsLine' : 'shipLine', { names: bold ? `<b>${names}</b>` : names })
 }
 const PITCH = $('.pitch').textContent
-/** Your bridge is shut: where is the nearest one that is not? */
-const shutNow = (l) => ['closed', 'closing', 'construction'].includes(l?.status)
-/** How far another bridge is, in km: straight across from the feed's positions, unless those make no sense beside the distance along the canal, which is always known. */
-const gap_ = (b, l) => (x) => { const p = live(x.id)?.at, q = l.at, along_ = Math.abs(x.s - b.s) / 1000, d = p && q ? Math.hypot((p.lng - q.lng) * 81.2, (p.lat - q.lat) * 111.2) : NaN; return d > along_ * 0.5 && d < along_ * 1.25 ? d : along_ }
-const instead = (b, l) => { if (!shutNow(l)) return null; const gap = gap_(b, l); return BRIDGES.filter((x) => x !== b && live(x.id)?.status === 'open').sort((p, q) => gap(p) - gap(q))[0] ?? null }
-function detour(b, l) {
-  const x = instead(b, l)
-  if (!x) return ''
-  const say = `<img src="${icon('open')}" alt=""><span>${tr(x.s < b.s ? 'detourNorth' : 'detourSouth', { name: x.name, distance: gap_(b, l)(x).toFixed(1) })}</span>`
-  return solo ? `<a class="detour" href="${href(`/bridges/${x.s < 25000 ? 'st-catharines' : 'port-colborne'}/${x.slug}/`)}">${say}</a>` : `<button class="detour" type="button" data-go="${x.id}">${say}</button>`
-}
 const thereTo = (x) => { const at = live(x.id)?.at; return at ? `https://www.google.com/maps/search/?api=1&query=${at.lat},${at.lng}` : null }
 const clearing = { at: -1e9 }
 /** Real lifts from the backend's logs, one for each bridge and direction where a clean one was found, to replay in the water. */
@@ -718,10 +710,16 @@ const canDemo = (id) => {
   return !!clearing.pick
 }
 function drawAnswer() {
+  if (!solo) return drawOpening()
   $('.pitch').textContent = feed.state === 'down' ? tr('bridgeDown') : feed.boatsLive || feed.boatsLoading ? PITCH : tr('shipsDown')
   const b = byId[hero], l = live(hero), w = words(l, b.name), c = causes(l), next = !c.length && coming(b.s); pointWay(b, l)
-  const facts = [c.length ? shipLine(c, true) : w.more ?? (feed.state === 'down' ? tr('checkSeaway') : ''), solo && works(l), next && tr(next.km < 1 ? 'nextShipNear' : 'nextShipAway', { name: title(next.v.name), distance: next.km.toFixed(1) })].filter(Boolean)
-  paint($('#answer'), answer(l, b.name, { facts, detour: detour(b, l), top: demo.id && l && l.status !== 'unknown' ? `<p class="real">${tr('realBridge')}</p>` : '', play: demo.id ? `<button class="watch play stop-it" type="button"><i aria-hidden="true" class="stop"></i><span>${tr('stopSample')}</span></button>` : '', foot: solo && way.x ? `<a class="watch" href="${way.was[0]}" target="_blank" rel="noopener">${tr('directionsTo', { name: b.name })}</a>` : '' }))
+  const facts = [c.length ? shipLine(c, true) : w.more ?? (feed.state === 'down' ? tr('checkSeaway') : ''), solo && works(l), next && tr(next.km < 1 ? 'nextShipNear' : 'nextShipAway', { name: title(next.v.name), distance: tenth(next.km) })].filter(Boolean)
+  paint($('#answer'), answer(l, b.name, { facts, detour: detour(b, l, true), top: demo.id && l && l.status !== 'unknown' ? `<p class="real">${tr('realBridge')}</p>` : '', play: demo.id ? `<button class="watch play stop-it" type="button"><i aria-hidden="true" class="stop"></i><span>${tr('stopSample')}</span></button>` : '', foot: solo && way.x ? `<a class="watch" href="${way.was[0]}" target="_blank" rel="noopener">${tr('directionsTo', { name: b.name })}</a>` : '' }))
+}
+function drawOpening() {
+  $('.pitch').textContent = feed.state === 'down' ? tr('bridgeDown') : feed.boatsLive || feed.boatsLoading ? PITCH : tr('shipsDown')
+  const l = live(hero)
+  paint($('#answer'), opening(byId[hero], { top: demo.id && l && l.status !== 'unknown' ? `<p class="real">${tr('realBridge')}</p>` : '', play: demo.id ? `<button class="watch play stop-it" type="button"><i aria-hidden="true" class="stop"></i><span>${tr('stopSample')}</span></button>` : '' }))
 }
 /** The main button on a bridge's own page: the way there, or, while it is closed, the way to the nearest one that is open. */
 const way = { x: null, was: null }
@@ -741,7 +739,7 @@ function drawCard() {
   if (s) {
     const v = s.v, next = BRIDGES.filter((b) => (b.s - v.s) * v.dir > 60).sort((a, b) => Math.abs(a.s - v.s) - Math.abs(b.s - v.s))[0]
     const l = inLock(s), to = tr(!v.dir ? 'directionUnknown' : v.dir > 0 ? 'southToErie' : 'northToOntario')
-    const rows = [l && v.dir ? [tr('heading'), to] : v.knots > 0.4 && [tr('speed'), tr('knots', { count: v.knots.toFixed(1) })], [tr('size'), v.len && v.wid ? tr('dimensions', { length: v.len, width: v.wid }) : tr('unknown')], next && [tr('nextBridge'), tr('bridgeDistance', { name: next.name, distance: (Math.abs(next.s - v.s) / 1000).toFixed(1) })], [tr('positionFrom'), clock.format(inRecording(v.seen))]].filter(Boolean)
+    const rows = [l && v.dir ? [tr('heading'), to] : v.knots > 0.4 && [tr('speed'), tr('knots', { count: tenth(v.knots) })], [tr('size'), v.len && v.wid ? tr('dimensions', { length: v.len, width: v.wid }) : tr('unknown')], next && [tr('nextBridge'), tr('bridgeDistance', { name: next.name, distance: tenth(Math.abs(next.s - v.s) / 1000) })], [tr('positionFrom'), clock.format(inRecording(v.seen))]].filter(Boolean)
     return set(el, `<div class="top"><div><h3>${title(v.name)}</h3><p class="sub">${kindly(v.type)}</p></div>${CLOSE}</div><p class="state">${l ? tr(v.dir && l.lift > 1 ? v.dir > 0 ? 'lockUp' : 'lockDown' : 'inLock', { number: l.no }) : v.knots > 0.4 ? v.dir ? tr('headingTo', { to }) : to : tr('stopped')}</p><dl>${rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`)
   }
   if (place_) {
@@ -1009,7 +1007,7 @@ const poster = $('#poster')
 let melting = null
 function showPoster() {
   if (!failed && (q.has('noposter') || (scrollY > 40 && !solo) || canalPage())) return
-  const src = `/posters/${byId[hero].slug}-${body.dataset.light}-${narrow() ? 'tall' : 'wide'}.webp`
+  const src = `/posters/${byId[hero].slug}-${body.dataset.light}-${narrow() ? (solo ? 'tall' : 'phone') : 'wide'}.webp`
   if (melting?.getAttribute('src') === src && !failed) return
   melting?.remove(); melting = null
   if (poster.getAttribute('src') === src) return
@@ -1033,8 +1031,8 @@ function fallback(error) {
   if (dusk) { body.dataset.light = lightNow(); dusk = null }
   for (const el of tellers) el.style.removeProperty('--pp')
   const link = document.querySelector(`.hero a[href="#map"], .hero .actions a[href="${href('/bridges/')}"]`) ?? document.createElement('a')
-  link.href = href('/bridges/'); link.textContent = tr('openMap')
-  if (!link.isConnected) { link.className = 'line'; $('.hero .more').append(link) }
+  link.href = href('/bridges/'); link.textContent = tr('openMap'); link.classList.remove('cue'); link.classList.add('line')
+  if (!link.isConnected) $('.hero .more').append(link)
   setHero(id, false); redraw()
   scrollTo({ top: 0, behavior: 'instant' })
   if (started) renderer.setAnimationLoop(null)?.catch(() => {})

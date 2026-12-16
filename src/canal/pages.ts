@@ -250,15 +250,15 @@ export function homePage(c: Ctx) {
   return `<main id="main" class="front">
   <div class="film" id="film">
     <div class="stage" id="stage">
-      ${still("glendale-ave")}
+      ${still("glendale-ave", "phone")}
       <canvas id="view" aria-hidden="true"></canvas>
       <p class="caption one">${L.captionOne}</p>
       <p class="caption two">${L.captionTwo}</p>
       <div id="labels" aria-hidden="true"></div>
       <section class="hero" id="hero">
-        <div class="say"><h1>${L.heroH1}</h1></div>
-        <div class="now" id="now"><div class="pick"><label><span class="sr">${L.chooseBridge}</span><select id="pick"></select></label><button id="nearest" type="button">${L.nearMe}</button></div><div class="answer" id="answer" aria-live="polite"><div class="state"><img class="sk" src="/icons/status.unknown-light.svg" alt="" width="44" height="44"><strong class="sk">${L.checking}</strong></div><div class="facts"><span class="sk" aria-hidden="true">${L.skSince}</span></div><div class="nowfoot" aria-hidden="true"><span class="when sk">${L.skUpdated}</span></div></div></div>
-        <div class="more"><p class="pitch">${L.heroPitch}</p><div class="actions"><a class="solid" href="${APP}">${APPLE}${L.getFreeApp}</a><a class="line" href="#map">${L.seeWholeCanal}</a></div><a class="cue" href="#map"><i aria-hidden="true"></i>${L.seeWholeCanal}</a><a class="slowly" href="${p("/bridges")}">${L.runningSlowly}</a></div>
+        <div class="say"><h1>${L.heroH1.replace("<br>", " ")}</h1></div>
+        <div class="now" id="now"><div class="pick"><label><span class="sr">${L.chooseBridge}</span><select id="pick"></select></label><button id="nearest" type="button">${L.nearMe}</button></div><div class="answer" id="answer" aria-live="polite"><div class="state"><img class="sk" src="/icons/status.unknown-light.svg" alt="" width="44" height="44"><strong class="sk">${L.checking}</strong></div><p class="range"><span class="sk" aria-hidden="true">${L.skSince}</span></p><div class="nowfoot" aria-hidden="true"><span class="when sk">${L.skUpdated}</span></div></div></div>
+        <div class="more"><div class="actions"><a class="solid" href="${APP}">${APPLE}${L.getFreeApp}</a><a class="cue" href="#map"><i aria-hidden="true"></i>${L.seeWholeCanal}</a></div><a class="slowly" href="${p("/bridges")}">${L.runningSlowly}</a></div>
       </section>
       <section class="deck" id="deck" aria-label="${L.deckLabel}">
         <div class="list"><header><h2>${L.wellandCanal}</h2><p id="feedline" role="status"></p></header><div id="alerts"></div><div class="run"><span class="lake">${L.lakeOntario}</span><div id="river"></div><span class="lake">${L.lakeErie}</span></div><button id="explore" class="solid" type="button">${L.fullScreenMap}</button><a class="plainmap" href="${p("/bridges")}">${L.streetMapMore}</a></div>
@@ -270,7 +270,7 @@ export function homePage(c: Ctx) {
     <div class="anchor" id="map"></div>
   </div>
   <div class="sheet">
-    <section class="band before"><div class="wrap split"><div class="stay"><h2 class="big rise">${F.smartTracking.rightBox.title}</h2><p class="lead rise">${L.predictionsLead}</p>
+    <section class="band before"><div class="wrap split"><div class="stay"><p class="pitch">${L.heroPitch}</p><h2 class="big rise">${F.smartTracking.rightBox.title}</h2><p class="lead rise">${L.predictionsLead}</p>
       <div class="defs rise" style="margin-top:clamp(36px,4vw,60px)"><div><b>${L.defShutTitle}</b><span>${L.defShutBody}</span></div><div><b>${L.defCloseTitle}</b><span>${L.defCloseBody}</span></div><div><b>${L.defShipTitle}</b><span>${L.defShipBody}</span></div></div></div>
       ${device(own("phone"), 1200, 1800, F.smartTracking.detailClosedAlt, 39)}</div></section>
   </div>

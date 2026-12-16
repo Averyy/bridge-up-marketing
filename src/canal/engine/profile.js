@@ -2,7 +2,7 @@
 import { BRIDGES, FLIGHT_SETS, LOCKS, LOCK_LEN, POOLS, TOP, U_END, sToU } from './canal.js'
 import { feed } from './feed.js'
 import { live, title, words } from './words.js'
-import { href, t as tr } from './lang.js'
+import { href, t as tr, tenth } from './lang.js'
 
 const NS = 'http://www.w3.org/2000/svg', make = (n, a = {}, text) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); if (text != null) e.textContent = text; return e }
 const HUE = { open: 'go', closingSoon: 'soon', closing: 'stop', closed: 'stop', opening: 'back', construction: 'stop', unknown: 'none' }
@@ -86,7 +86,7 @@ export function column(ol) {
       for (const { b, li } of rows) if (b) { const a = li.firstChild, l = live(b.id), say = words(l).short, t = a.querySelector('.say'); a.dataset.s = HUE[l?.status ?? 'unknown']; if (t.textContent !== say) t.textContent = say; t.classList.toggle('sk', feed.state === 'loading') }
       ships.forEach((li) => li.remove())
       ships = (feed.boatsLive ? [...feed.boats.values()].filter((v) => v.len > 85) : []).sort((p, q) => p.s - q.s).map((v) => {
-        const y = at(sToU(v.s)), moving = v.knots > 0.4, li = el(`vessel${v.dir > 0 ? ' south' : ''}`, y, y, `<i></i><b>${title(v.name)}</b><small>${moving ? tr(!v.dir ? 'movingUnknown' : v.dir > 0 ? 'movingSouth' : 'movingNorth', { count: v.knots.toFixed(1) }) : tr('stoppedLower')}</small>`)
+        const y = at(sToU(v.s)), moving = v.knots > 0.4, li = el(`vessel${v.dir > 0 ? ' south' : ''}`, y, y, `<i></i><b>${title(v.name)}</b><small>${moving ? tr(!v.dir ? 'movingUnknown' : v.dir > 0 ? 'movingSouth' : 'movingNorth', { count: tenth(v.knots) }) : tr('stoppedLower')}</small>`)
         ol.insertBefore(li, rows.find((r) => r.s > v.s).li); return li
       })
     },

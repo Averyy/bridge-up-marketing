@@ -167,4 +167,41 @@ body.at-map:not(.knows) .tag.bridge.dot.on::before { content: ""; position: abso
 /* a replay is labelled as one, in the panel that names its ship */
 .twin h3 small b.replay { display: inline-flex; align-items: center; gap: 5px; margin-right: 7px; padding: 2px 8px 2px 6px; border-radius: 99px; background: var(--ink); color: var(--paper); font: 650 10.5px/1.5 var(--ui); letter-spacing: .07em; text-transform: uppercase; vertical-align: 1px } .twin h3 small b.replay::before { content: ""; width: 9px; height: 9px; background: currentColor; -webkit-mask: var(--replay-icon) center/contain no-repeat; mask: var(--replay-icon) center/contain no-repeat }
 :root { --replay-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M8 2.2a5.8 5.8 0 1 1-5.6 4.3' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round'/%3E%3Cpath d='M1.2 2.4 2.6 7.2 7 5' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") } .twin .clock { font-variant-numeric: tabular-nums }
-
+main.front { --above: 36px; --below: 32px }
+main.front .hero { padding: 78px var(--side) 0; justify-content: center } main.front .hero::after { display: none }
+main.front .hero h1 { max-width: min(580px, 44vw); margin: 0; font: 600 53px/58px var(--head); letter-spacing: -.049em; text-wrap: balance }
+main.front .now { width: 432px; max-width: 100%; margin: var(--above) 0 0; padding: 11px 22px 17px; border-radius: 24px; background: color-mix(in srgb, #f8fafb 74%, transparent); backdrop-filter: blur(30px); box-shadow: inset 0 0 0 1px var(--rule), 0 12px 30px rgba(3, 18, 30, .24) }
+[data-light=golden] main.front .now { background: color-mix(in srgb, #fff6ed 74%, transparent) } [data-light=night] main.front .now { background: color-mix(in srgb, #121b25 84%, transparent) }
+main.front .pick label { flex: 0 1 auto; min-width: 0; margin-left: -8px } main.front .pick select { display: block; width: 100%; height: 44px; min-height: 44px; margin: 0; padding: 0 35px 0 8px; font: 600 17px/22px var(--ui); letter-spacing: -.018em; background-position: right 8px center; background-size: 10px auto }
+@supports (field-sizing: content) { main.front .pick select { width: auto; field-sizing: content } }
+main.front .pick button { min-height: 44px; font: 540 15.5px/20px var(--ui); letter-spacing: -.009em }
+main.front .answer { margin-top: 7px; padding-top: 15px }
+main.front .state { gap: 11.5px; min-height: 46px } main.front .answer .state img { width: 45px; height: 45px; margin: 0 0 0 -5.5px } main.front .hero .state strong { font: 600 35px/38px var(--head); letter-spacing: -.04em; text-wrap: balance }
+main.front .range { margin-top: 5px; font-size: 18px; line-height: 24px; font-weight: 440; letter-spacing: -.017em; color: var(--ink) } main.front .range b, main.front .range.late b { display: inline; margin: 0; font: inherit; font-weight: 640; letter-spacing: inherit; color: inherit; white-space: nowrap }
+main.front .detour { gap: 9.5px; min-height: 49px; margin-top: 14px; padding: 7px 16px 7px 10.5px; border-radius: 14px; background: color-mix(in srgb, var(--go) 12%, transparent); font-size: 16px; line-height: 21px; font-weight: 440; letter-spacing: -.014em } main.front .detour:hover { background: color-mix(in srgb, var(--go) 20%, transparent) } main.front .detour img { width: 29px; height: 29px }
+main.front .nowfoot { margin-top: 16px; font-size: 14px; line-height: 20px; font-weight: 440; letter-spacing: -.009em }
+main.front .more { margin-top: var(--below) } main.front .actions { margin: 0; gap: 25px; flex-wrap: nowrap; align-items: center }
+main.front .actions .solid { position: relative; z-index: 1; min-height: 50px; gap: 7px; padding: 0 23px 0 19px; border-radius: 14px; font: 560 16.5px/22px var(--ui); letter-spacing: -.014em; white-space: nowrap } main.front .actions .solid svg { width: 21px; height: 21px; margin: -2px 0 0 }
+main.front .hero .cue { isolation: isolate; display: flex; min-height: 50px; margin: 0; padding: 0; font: 560 14.5px/20px var(--ui); letter-spacing: -.008em; white-space: nowrap; opacity: 1 }
+main.front .hero .cue::before { content: ""; position: absolute; z-index: -1; left: 50%; top: 50%; width: 386px; height: 112px; transform: translate(-50%, -50%); pointer-events: none; background: radial-gradient(closest-side, color-mix(in srgb, var(--paper) 89%, transparent), transparent) }
+.nogl main.front .hero .cue { display: none }
+.before .pitch { margin: 0 0 clamp(34px, 4vw, 56px); max-width: 28em; color: var(--soft) }
+@media (min-width: 821px) and (max-height: 700px) { main.front { --above: 24px; --below: 22px } main.front .hero h1 { font-size: 46px; line-height: 52px } }
+@media (min-width: 821px) and (min-height: 960px) { main.front { --above: 40px; --below: 36px } }
+@media (max-width: 820px), (max-height: 520px) {
+  main.front .hero { padding: 0 14px calc(14px + env(safe-area-inset-bottom, 0px)); justify-content: flex-end }
+  main.front .say { position: absolute; top: 0; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%) }
+  main.front .now { width: 100%; margin: 0; padding: 7px 16px 15px; background: color-mix(in srgb, #f8fafb 80%, transparent) } [data-light=golden] main.front .now { background: color-mix(in srgb, #fff6ed 80%, transparent) } [data-light=night] main.front .now { background: color-mix(in srgb, #121b25 88%, transparent) }
+  main.front .pick select { font-size: 16.5px } main.front .pick button { font-size: 15px }
+  main.front .answer { margin-top: 4px; padding-top: 12px }
+  main.front .state { gap: 11px; min-height: 38px } main.front .answer .state img { width: 36px; height: 36px; margin-left: -4px } main.front .hero .state strong { font-size: 28px; line-height: 32px }
+  main.front .range { margin-top: 4px; font-size: 16px; line-height: 22px }
+  main.front .detour { gap: 7.5px; min-height: 46px; margin-top: 11px; padding-left: 8.5px; font-size: 14.5px; line-height: 19px } main.front .detour img { width: 27px; height: 27px }
+  main.front .nowfoot { margin-top: 14px; font-size: 13.5px }
+  main.front .more { display: none } .slow main.front .more, .nogl main.front .more { display: block; order: -1; width: auto; margin: 0 0 12px } main.front .more .actions { display: none } .nogl main.front .more .actions { display: flex } .nogl main.front .actions .solid { display: none }
+  .slow main.front .slowly { margin: 0; padding: 10px 16px; border-radius: 14px; background: var(--solid-glass) }
+  .before .pitch { margin-bottom: 34px }
+}
+@media (max-width: 360px) { main.front .detour { padding: 7px 12px 7px 4.5px } }
+@media (min-width: 821px) and (max-height: 520px) { main.front .hero { padding: 72px var(--side) 0; justify-content: center } main.front .now { width: 372px } }
+@media (max-width: 820px) { main.front :is(#poster, .melt) { object-position: 50% calc(50% - 93px + 23.25vw) } }

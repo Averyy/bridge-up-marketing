@@ -282,7 +282,7 @@ export const footer = (c: Ctx, pth: string) => {
         .map((b) => `<li><a href="${p(b.path)}">${b.name}</a></li>`)
         .join("")}</ul></div>`
   ).join("")}</nav>
-  <div class="fine"><p>${c.seaway(M.footer.disclaimer)} ${L.fineCredits}</p><p>© ${new Date().getFullYear()} ${M.footer.copyright}<br>${M.footer.madeWith}</p></div>
+  <div class="fine"><p>${c.seaway(M.footer.disclaimer)} ${L.fineCredits}</p><p>© ${Math.max(2027, new Date().getFullYear())} ${M.footer.copyright}<br>${M.footer.madeWith}</p></div>
 </div></footer>`;
 };
 
@@ -326,10 +326,10 @@ export const crumbs = (c: Ctx, ...more: [string, string][]) =>
     .map(([h, t]) => `<a href="${c.p(h)}">${t}</a>`)
     .join('<span aria-hidden="true">/</span>')}</nav>`;
 
-export const still = (slug: string) =>
+export const still = (slug: string, tall = "tall") =>
   `<img id="poster" alt="" aria-hidden="true" fetchpriority="high" decoding="async"><script>(function(p){var s=null;try{s=localStorage.getItem('bridge')}catch(e){}if(!/\\?.*noposter/.test(location.href)&&!(${
     slug === "glendale-ave" ? "document.body.dataset.bridge===undefined&&s" : "false"
-  })&&scrollY<40){p.onload=function(){p.classList.add('up')};p.src='/posters/${slug}-'+document.body.dataset.light+'-'+(innerWidth<820?'tall':'wide')+'.webp'}})(document.getElementById('poster'))</script>`;
+  })&&scrollY<40){p.onload=function(){p.classList.add('up')};p.src='/posters/${slug}-'+document.body.dataset.light+'-'+(innerWidth<821?'${tall}':'wide')+'.webp'}})(document.getElementById('poster'))</script>`;
 
 const CHARTS = path.join(process.cwd(), "src/canal/charts");
 

@@ -1,6 +1,7 @@
 import { BRIDGES } from './canal.js'
 import { feed, onFeed, startFeed } from './feed.js'
 import { answer, live, paint, words, works } from './words.js'
+import { opening } from './opening.js'
 import { t as tr } from './lang.js'
 
 const body = document.body, card = document.getElementById('answer'), pick = document.getElementById('pick')
@@ -32,13 +33,19 @@ if (card && body.classList.contains('has-stage')) {
     if (body.classList.contains('hero-live') || feed.state === 'loading') return
     const b = chosen(), l = live(b.id)
     if (pick) pick.value = b.id
-    paint(card, answer(l, b.name, { facts: [words(l).more, works(l)].filter(Boolean) }))
+    paint(card, body.dataset.bridge ? answer(l, b.name, { facts: [words(l).more, works(l)].filter(Boolean) }) : opening(b))
   }
   pick?.addEventListener('change', () => {
     if (body.classList.contains('hero-live')) return
     mine = BRIDGES.find((b) => b.id === pick.value) ?? null
     try { localStorage.setItem('bridge', pick.value) } catch {}
     draw()
+  })
+  card.addEventListener('click', (e) => {
+    const go = e.target.closest('[data-go]')
+    if (!go || !pick || body.classList.contains('hero-live')) return
+    pick.value = go.dataset.go
+    pick.dispatchEvent(new Event('change'))
   })
   onFeed(draw)
   startFeed()
