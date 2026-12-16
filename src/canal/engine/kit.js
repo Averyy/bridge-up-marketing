@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu'
 import { Fn, If, Loop, attribute, uniform, uniformArray, mix, color, float, length, normalWorld, positionLocal, positionWorld, pow, renderGroup, texture, vec3 } from 'three/tsl'
+import { SIZE, grain, rand } from './grain.js'
 
 /** A setting that everything reads. It goes to the graphics chip once a picture, instead of once for every object in it. */
 export const shared = (v) => uniform(v).setGroup(renderGroup), sharedList = (v, type) => uniformArray(v, type).setGroup(renderGroup)
@@ -97,50 +98,24 @@ export class Geo {
 }
 
 // small repeatable noise
-const h2 = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s) }
-export const rand = h2
+export { rand }
 export function noise(x, y) {
   const i = Math.floor(x), j = Math.floor(y), f = x - i, g = y - j
   const a = f * f * (3 - 2 * f), b = g * g * (3 - 2 * g)
-  return (h2(i, j) * (1 - a) + h2(i + 1, j) * a) * (1 - b) + (h2(i, j + 1) * (1 - a) + h2(i + 1, j + 1) * a) * b
+  return (rand(i, j) * (1 - a) + rand(i + 1, j) * a) * (1 - b) + (rand(i, j + 1) * (1 - a) + rand(i + 1, j + 1) * a) * b
 }
 export const fbm = (x, y) => noise(x, y) * 0.55 + noise(x * 2.1 + 9, y * 2.1) * 0.3 + noise(x * 4.3, y * 4.3 + 5) * 0.15
 export const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
 
 // ---- soft, seamless noise in two small pictures. Reading one costs a fraction of working noise out at every pixel.
-const SIZE = 512, fade = (t) => t * t * t * (t * (t * 6 - 15) + 10)
-function octave(f, seed) { // one seamless layer with f cells across, about -0.7 to 0.7
-  const g = new Float32Array(f * f * 2), out = new Float32Array(SIZE * SIZE)
-  for (let i = 0; i < f * f; i++) { const a = h2(i * 0.731 + seed, seed * 1.37 + (i % 97)) * Math.PI * 2; g[i * 2] = Math.cos(a); g[i * 2 + 1] = Math.sin(a) }
-  for (let y = 0; y < SIZE; y++) {
-    const v = (y / SIZE) * f, j = Math.floor(v), b = v - j, fb = fade(b), r0 = j * f, r1 = ((j + 1) % f) * f
-    for (let x = 0; x < SIZE; x++) {
-      const u = (x / SIZE) * f, i = Math.floor(u), a = u - i, fa = fade(a), i1 = (i + 1) % f
-      const p = (r0 + i) * 2, q = (r0 + i1) * 2, r = (r1 + i) * 2, s = (r1 + i1) * 2
-      const top = (g[p] * a + g[p + 1] * b) * (1 - fa) + (g[q] * (a - 1) + g[q + 1] * b) * fa, low = (g[r] * a + g[r + 1] * (b - 1)) * (1 - fa) + (g[s] * (a - 1) + g[s + 1] * (b - 1)) * fa
-      out[y * SIZE + x] = top * (1 - fb) + low * fb
-    }
-  }
-  return out
-}
-function picture(write) {
-  const d = new Uint8Array(SIZE * SIZE * 4)
-  write(d)
+function picture(d) {
   const t = new THREE.DataTexture(d, SIZE, SIZE, THREE.RGBAFormat, THREE.UnsignedByteType)
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = +(new URLSearchParams(location.search).get('aniso') ?? 2); t.needsUpdate = true
   return t
 }
-const byte = (x) => Math.max(0, Math.min(255, Math.round(x * 255)))
 let softTex = null, rippleTex = null
-const makeSoft = () => picture((d) => [8, 16, 32, 64].forEach((f, c) => octave(f, c * 7.7 + 1).forEach((v, i) => (d[i * 4 + c] = byte(v * 0.78 + 0.5)))))
-const makeRipple = () => picture((d) => {
-  const h = new Float32Array(SIZE * SIZE)
-  for (const [f, a] of [[5, 1], [11, 0.5], [23, 0.27], [47, 0.14]]) octave(f, f * 3.1).forEach((v, i) => (h[i] += v * a))
-  for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {
-    const i = y * SIZE + x, dx = h[y * SIZE + ((x + 1) % SIZE)] - h[y * SIZE + ((x + SIZE - 1) % SIZE)], dy = h[((y + 1) % SIZE) * SIZE + x] - h[((y + SIZE - 1) % SIZE) * SIZE + x]
-    d[i * 4] = byte(dx * 4 + 0.5); d[i * 4 + 1] = byte(dy * 4 + 0.5); d[i * 4 + 2] = byte(h[i] * 0.5 + 0.5); d[i * 4 + 3] = 255
-  }
-})
+const makeSoft = () => picture(grain('soft'))
+const makeRipple = () => picture(grain('ripple'))
 /** Four sizes at once, each 0 to 1: 8, 16, 32 and 64 cells across one repeat. */
 const cold = new URLSearchParams(location.search).has('cold') ? Math.random() * 1e-5 : 0 // design check: a fresh set of shaders, as on a first visit
 export const soft = (at) => texture((softTex ??= makeSoft()), cold ? at.add(cold) : at)

@@ -56,7 +56,7 @@ export function turntable(kit, onLight) {
     const goal = progress(); if (!frames.length) x = goal > 0 ? 1 : 0
     frames = made; pose = next; box.replaceChildren(...made.map((m) => m.canvas)); draw(); kit.classList.add('turning'); go()
   }
-  new IntersectionObserver(([e]) => { near = e.isIntersecting; if (near) load() }, { rootMargin: '200% 0px' }).observe(kit)
+  new IntersectionObserver(([e]) => { near = e.isIntersecting; if (near) load() }, { rootMargin: narrow.matches ? '60% 0px' : '200% 0px' }).observe(kit)
   addEventListener('scroll', go, { passive: true }); addEventListener('resize', () => { if (near && frames.length) draw(); go() })
   const again = () => { if (near) load() }
   onLight(again); calm.addEventListener('change', again); narrow.addEventListener('change', again)

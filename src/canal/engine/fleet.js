@@ -57,7 +57,7 @@ const clamp = (x, a, b) => Math.min(b, Math.max(a, x))
  */
 export const stray = (ship, at) => Math.abs(ship.s - at.s) - 1.6 * Math.abs(ship.u - at.u)
 
-export function buildShips(scene) {
+export function buildShips(scene, { near = Infinity } = {}) {
   const ships = new Map(), paint = painted(null, { ship: true }) // one material for the whole fleet
   // seen from above the whole canal, a moving ship draws a pale V behind it
   const vee = new THREE.PlaneGeometry(1, 1); vee.rotateX(-Math.PI / 2)
@@ -99,7 +99,7 @@ export function buildShips(scene) {
   function sync(boats) {
     for (const [id, v] of boats) {
       let s = ships.get(id)
-      if (!s) { s = make(v); if (!s) continue; s.id = id; launch(s); ships.set(id, s); scene.add(s.group); detail(s, 0) } // it has a place, and its real speed, from its very first moment
+      if (!s) { s = make(v); if (!s) continue; s.id = id; launch(s); ships.set(id, s); scene.add(s.group); if (near === Infinity) detail(s, 0) } // it has a place, and its real speed, from its very first moment
       s.v = v; s.dir = v.dir ?? s.dir // waiting at a bridge or in a lock, a ship often stops saying which way she is going. She has not turned round.
       if (s.refresh && s.refresh !== v) { launch(s); s.refresh = null }
     }
@@ -138,7 +138,7 @@ export function buildShips(scene) {
       s.group.rotation.set(small * Math.sin(now / 1300 + s.L * 3) * 0.004, h, small * Math.sin(now / 1100 + s.L * 5) * 0.007)
       s.wake.visible = cut.value > 0.5 && Math.abs(s.way) > 0.2 && s.L > 60; if (s.wake.visible) s.wake.userData.way = Math.min(1, Math.abs(s.way) / 1.2)
       const d = (s.eyeAt = eye && s.group.visible ? eye.distanceTo(s.group.position) : 1e9), want = d < (phone ? 380 : 900) ? (phone ? 1 : 2) : 0
-      if (want !== s.want) { s.want = want; detail(s, want) }
+      if (want !== s.want && (near === Infinity || !view || stray(s, view) < near)) { s.want = want; detail(s, want) }
       const show = s.lods[want]?.isObject3D ? want : [2, 1, 0].find((i) => s.lods[i]?.isObject3D)
       for (const i in s.lods) if (s.lods[i].isObject3D) s.lods[i].visible = +i === show
     }

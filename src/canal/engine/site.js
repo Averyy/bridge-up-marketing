@@ -39,6 +39,12 @@ function draw() {
     $('[data-short]', el)?.classList.toggle('sk', feed.state === 'loading'); im?.classList.toggle('sk', feed.state === 'loading')
     if (e) { put(e, est); e.hidden = !est }
   }
+  for (const el of all('[data-line]')) {
+    const l = live(el.dataset.line), st = l?.status ?? 'unknown', im = $('img', el), say = $('small', el), busy = feed.state === 'loading'
+    el.dataset.s = st; if (im.getAttribute('src') !== icon(st)) im.src = icon(st); im.classList.toggle('sk', busy)
+    if (!busy) put(say, words(l).short)
+  }
+  for (const el of all('[data-fresh]')) if (feed.state !== 'loading') { el.className = feed.recordedAt ? 'recorded' : feed.state; put(el, feed.state === 'live' ? fresh() : tr('statusUnavailable')) }
   for (const el of all('[data-span]')) { const l = live(el.dataset.span); if (feed.state === 'loading') { if (!el.querySelector('.sk')) el.innerHTML = tr('spanChecking', { label: el.dataset.label }) } else put(el, tr('spanStatus', { label: el.dataset.label, status: words(l).short.toLowerCase() })); el.dataset.s = l?.status ?? 'unknown' }
   for (const el of all('[data-answer]')) {
     const l = live(el.dataset.answer), spans = (el.dataset.spans ?? '').split(';').filter(Boolean).map((x) => x.split('|')), own = spans.find(([id]) => id === el.dataset.answer)
@@ -150,7 +156,8 @@ if (street) { const r = new URLSearchParams(location.search).get('region'); stre
 
 // ---- small things
 const reel = !document.body.dataset.bridge && $('#film') // over the film the header stays clear
-const moved = () => document.body.classList.toggle('moved', scrollY > (reel ? reel.offsetHeight - 90 : 30)); addEventListener('scroll', moved, { passive: true }); moved()
+const under = reel && document.body.classList.contains('mapless') ? $('#now') : null
+const moved = () => document.body.classList.toggle('moved', scrollY > (under ? Math.max(30, under.offsetTop - 84) : reel ? reel.offsetHeight - 90 : 30)); addEventListener('scroll', moved, { passive: true }); moved()
 const marks = all('.toc a')
 if (marks.length) { const seen = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && marks.forEach((a) => a.classList.toggle('on', a.hash === `#${e.target.id}`))), { rootMargin: '-12% 0px -76%' }); all('.prose h2').forEach((h) => seen.observe(h)) }
 if (!document.body.classList.contains('has-stage')) startLight()

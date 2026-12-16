@@ -10,12 +10,12 @@ import { breeze, buildWater } from './water.js'
 import { buildSky, cold, golden, murk, near_, paintAir, sea, sunDir } from './sky.js'
 import { beams } from './rays.js'
 import { buildSmoke } from './smoke.js'
-import { finerForest, skyTone, sunTone } from './forest.js'
-import { buildBridges, skywayAt, skywayWay } from './spans.js'
+import { fetchForest, finerForest, skyTone, sunTone } from './forest.js'
+import { buildBridges, fetchSpan, skywayAt, skywayWay } from './spans.js'
 import { buildSample, ON_BRIDGE } from './sample.js'
 import { develop, lens, softness } from './lens.js'
 import { buildShips, identify, phone, prepareFleet, stray } from './fleet.js'
-import { manners } from './models.js'
+import { breathe, manners, model } from './models.js'
 import { drift, inLock } from './helm.js'
 import { stir as resend } from './quiet.js'
 import { buildGulls } from './gulls.js'
@@ -32,6 +32,7 @@ const body = document.body, film = $('#film'), stage = $('#stage'), canvas = $('
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches || q.has('still')
 const NARROW = matchMedia('(max-width: 820px)'), narrow = () => NARROW.matches
 const solo = body.dataset.bridge // a page about one bridge: the stage holds its opening shot and never becomes the map
+const held = solo || body.classList.contains('mapless'), lean = held && phone
 body.classList.toggle('still', still)
 const byId = Object.fromEntries(BRIDGES.map((b) => [b.id, b]))
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t
@@ -98,7 +99,6 @@ function shaded() {
 }
 let pipeline, halo, scenePass, rays = null
 const replayLook = uniform(0), sat = uniform(1.18), day_ = night.oneMinus().mul(golden.oneMinus()), firm = uniform(0.5), dust = uniform(0.022) // the last is film grain
-const breathe = () => new Promise((r) => setTimeout(r, 0))
 async function build() {
   renderer.toneMapping = THREE.AgXToneMapping
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap
@@ -107,7 +107,7 @@ async function build() {
 
   await prepareKit(breathe); await breathe(); await prepareWaves(breathe); await breathe()
   land = await buildLand(scene, { light: phone, breathe }); await breathe(); water = buildWater(scene, { reflections: !phone || q.has('mirror') }); await breathe()
-  sky = buildSky(scene, !winter); bridges = buildBridges(scene); await breathe(); fleet = buildShips(scene); gulls = buildGulls(scene); smoke = buildSmoke(scene); sample = buildSample(scene, { bridges, fleet, water, land }); await breathe()
+  sky = buildSky(scene, !winter); bridges = buildBridges(scene, lean ? { far: 2700 } : {}); await breathe(); fleet = buildShips(scene, lean ? { near: 1500 } : {}); gulls = buildGulls(scene); smoke = buildSmoke(scene); sample = buildSample(scene, { bridges, fleet, water, land }); await breathe()
   key.shadow.shadowNode = shaded()
   water.lit([key, hemi, ...bridges.rig.slice(0, 2)]); litBy(lights([key, hemi])); cold.value = winter ? 1 : 0
   water.watch(camera, renderer)
@@ -181,7 +181,7 @@ function duskTick(dt) {
 let SW = 1, SH = 1, filmH = 1, sy = 0 // the stage, the film and how far down the page is, noted when they change and never asked for while drawing: that would make the browser lay the whole page out again
 addEventListener('scroll', () => { sy = scrollY }, { passive: true })
 function measure() { sy = scrollY; SW = stage.clientWidth || innerWidth; SH = stage.clientHeight || innerHeight; filmH = film.offsetHeight || 1 }
-const roll = reel({ film, stage, phone, solo, changed: measure })
+const roll = reel({ film, stage, phone, solo: held, changed: measure })
 measure()
 const D = Math.PI / 180, ANGLE = 25, KEYS = ['u', 'x', 'y', 'az', 'el', 'sx', 'sy', 'dist', 'ox', 'oy', 'oz']
 const start = { u: 0, x: 0, y: 12, dist: 420, az: 219, el: 24, sx: 0.2, sy: 0 }
@@ -405,7 +405,7 @@ function along(p, out) {
   }
   return hold(p, out)
 }
-const progress = () => solo || !roll.long() ? 0 : clamp(sy / Math.max(1, filmH - innerHeight), 0, 1)
+const progress = () => held || !roll.long() ? 0 : clamp(sy / Math.max(1, filmH - innerHeight), 0, 1)
 let p = 0, pp = 0
 function fly(shot, seconds = 2.6) { // longer for a longer way, whether that is along the canal or down to it
   const from = { ...cam, az: cam.az + free.az, el: clamp(cam.el + free.el, 0.4, 82) }; free.az = free.el = 0
@@ -762,6 +762,7 @@ function drawCard() {
 $('#card').onclick = (e) => { const s = e.target.closest('[data-ship]'); if (s) chooseShip(+s.dataset.ship); const d = e.target.closest('[data-go]'); if (d) go(d.dataset.go); else if (e.target.closest('.close')) goWhole(); else if (e.target.closest('button.demo')) runTwin(focus) }
 $('#card').onpointerover = (e) => { const s = e.target.closest('[data-ship]'); if (s) point(`s${s.dataset.ship}`) }; $('#card').onpointerleave = () => point(null)
 function drawList() {
+  if (held) return
   const river = $('#river')
   if (!river.childElementCount) river.innerHTML = BRIDGES.map((b) => `<button type="button" data-id="${b.id}"><img alt=""><div><span>${b.name}</span><small></small></div></button>`).join('')
   const rows = BRIDGES.map((b) => 5 + (b.u / U_END) * 90), gap = Math.min(12.6, 4800 / Math.max(300, river.clientHeight)) // true order and rough spacing, never closer than a row
@@ -804,7 +805,7 @@ body.classList.toggle('knows', knows)
 function step(d) { const i = focus ? BRIDGES.findIndex((b) => b.id === focus) : d > 0 ? -1 : BRIDGES.length; choose(BRIDGES[clamp(i + d, 0, BRIDGES.length - 1)].id) }
 
 // ---------------------------------------------------------------- the tour: once, if nobody has touched anything, the map shows what it can do
-const tour = { on: false, held: false, rate: 1, done: still || !!solo || q.has('notour'), beats: [], i: 0, t: 0, idle: 0, over: false }
+const tour = { on: false, held: false, rate: 1, done: still || !!held || q.has('notour'), beats: [], i: 0, t: 0, idle: 0, over: false }
 const HOLD = 5
 function startTour() { tour.beats = itinerary((id) => live(id)?.status, [...fleet.ships.values()].filter((s) => s.id !== DEMO_SHIP), hero); tour.on = true; tour.held = tour.over = false; tour.i = -1; nextBeat() }
 function nextBeat() {
@@ -829,7 +830,7 @@ for (const el of [$('.list'), labels, $('#guide')]) { el.addEventListener('point
 /** One bar under the map: what you can do, or, on the tour, what you are looking at. */
 const LENS = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5M10.5 8v5M8 10.5h5"/></svg>'
 function drawGuide() {
-  if (solo) return // a bridge's own page has no map
+  if (held) return // a bridge's own page has no map
   const tell = $('#tell'), hand = matchMedia('(pointer: coarse)').matches, at = focus || follow || place_
   let html = ''
   if (tour.on) {
@@ -870,7 +871,7 @@ $('#nearer').onclick = () => { settle(); zoom(0.62) }; $('#further').onclick = (
 $('#river').onpointerover = (e) => { point(e.target.closest('button')?.dataset.id ?? null) }; $('#river').onpointerleave = () => point(null); $('#river').addEventListener('focusin', (e) => { point(e.target.closest('button')?.dataset.id ?? null) }); $('#river').addEventListener('focusout', () => point(null))
 $('#alerts').onclick = $('#river').onclick = (e) => { const b = e.target.closest('button'); if (b) choose(b.dataset.id) }
 $('#answer').onclick = (e) => { const d = e.target.closest('[data-go]'); if (d) return setHero(d.dataset.go, true); if (e.target.closest('.stop-it')) endDemo(); else if (e.target.closest('button.watch')) runTwin(hero) }
-addEventListener('popstate', () => explore(canalPage(), false))
+addEventListener('popstate', () => { if (!held) explore(canalPage(), false) })
 addEventListener('keydown', (e) => {
   if (e.key === 'Escape') { if (demo.twin) leaveTwin(); else if (focus || follow || place_) { asked_(); goWhole() } else if (wanted) explore(false) }
   if (exploring && (e.key === 'ArrowDown' || e.key === 'ArrowUp') && e.target.tagName !== 'SELECT') { e.preventDefault(); step(e.key === 'ArrowDown' ? 1 : -1) }
@@ -1011,7 +1012,7 @@ const soon = (job, ms) => Promise.race([job, new Promise((r) => setTimeout(r, ms
 const poster = $('#poster')
 let melting = null
 function showPoster() {
-  if (!failed && (q.has('noposter') || (scrollY > 40 && !solo && roll.long()) || canalPage())) return
+  if (!failed && (q.has('noposter') || (scrollY > 40 && !held && roll.long()) || canalPage())) return
   const src = `/posters/${byId[hero].slug}-${body.dataset.light}-${narrow() ? (solo ? 'tall' : 'phone') : 'wide'}.webp`
   if (melting?.getAttribute('src') === src && !failed) return
   melting?.remove(); melting = null
@@ -1029,7 +1030,7 @@ function fallback(error) {
   was = { hero, focus, ship: follow, place: place_, exploring, pose: exploring && !focus && !follow && !place_ ? Object.fromEntries(KEYS.map((k) => [k, k === 'az' ? cam.az + free.az : k === 'el' ? clamp(cam.el + free.el, 0.4, 82) : cam[k]])) : null, y: scrollY, light: dusk ? lightNow() : body.dataset.light, when: performance.now() }
   if (error) console.warn('Canal scene', error)
   stats.failed?.(error?.message || String(error ?? 'no 3D'))
-  roll.hold()
+  roll.hold(); eager(false)
   failed = true; ok = false; navigation++; wanted = exploring = tour.on = false
   const id = focus ?? (!lifted && Object.hasOwn(byId, restore?.focus) ? restore.focus : hero)
   focus = follow = place_ = null; endDemo()
@@ -1072,14 +1073,16 @@ function deadline(job, ms) {
   const timeout = new Promise((_, reject) => { timer = setTimeout(() => reject(Error('Scene timed out')), ms) })
   return Promise.race([job, timeout]).finally(() => clearTimeout(timer))
 }
+const FIRST = ['gate_2', 'reeds_0', 'dogwood_0', 'row_0', 'house_a_0', 'house_b_0', 'house_d_0', 'barn_2', 'mill_2', 'bollard_9', 'ladder_2', 'lamp_2', 'lockhouse_2', 'sedan_0', 'suv_0', 'van_0', 'pickup_0', 'truck_0']
 async function initScene() {
   if (!q.has('full') && (navigator.connection?.saveData || (navigator.deviceMemory ?? 8) <= 2)) return fallback()
   canvas.addEventListener('webglcontextlost', lost)
+  if (lean) { fetchSpan(byId[hero].model); model('spans/skyway-static_0'); for (const name of FIRST) model(`props/${name}`); if (!q.has('fine')) fetchForest(true, !winter) }
   avoidTransient()
   renderer = stats.renderer = new THREE.WebGPURenderer({ canvas, antialias: true, alpha: true, depth: false, stencil: false, forceWebGL: q.get('gl') === '2' || !!restore?.gl, trackTimestamp: q.has('prof') })
   renderer.onDeviceLost = lost
   const metadata = prepareFleet()
-  await deadline(renderer.init(), 15000)
+  await deadline(renderer.init(), 15000);
   if (failed) return
   renderer.backend.device?.lost?.then(lost)
   await build()
@@ -1102,7 +1105,7 @@ async function initScene() {
 /** Fetch what the first picture needs, prepare its shaders, and only then bring it up. */
 async function begin() {
   if (!ok || started) return
-  started = true; showPoster()
+  started = true; showPoster();
   p = pp = progress(); update(0.016, performance.now())
   const [mine] = (await soon(Promise.allSettled([bridges.ready(hero), land.dress(BRIDGES.findIndex((b) => b.id === hero)), fleet.ready(), land.ready()]), 8000)) ?? []
   if (mine?.status === 'rejected') return fallback(mine.reason)
@@ -1110,7 +1113,7 @@ async function begin() {
   update(0.016, performance.now())
   await soon(Promise.allSettled([fleet.ready(), land.ready()]), 4000)
   if (!ok) return
-  await deadline(warm(), 20000)
+  await deadline(warm(), 20000);
   if (!ok) return
   last = performance.now(); await renderer.setAnimationLoop(frame)
   for (let i = 0; i < 3 && ok; i++) await new Promise(requestAnimationFrame)
@@ -1118,18 +1121,27 @@ async function begin() {
   await soon(renderer.backend.device?.queue.onSubmittedWorkDone() ?? 0, 9000)
   if (!ok) return
   body.classList.remove('loading'); lifted = performance.now(); manners.live = true; redraw()
-  roll.ready(); if (phone && !solo && !exploring && location.hash === '#map' && roll.long() && roll.atTop()) scrollTo({ top: mapTop(), behavior: 'instant' })
+  roll.ready(); if (phone && !held && !exploring && location.hash === '#map' && roll.long() && roll.atTop()) scrollTo({ top: mapTop(), behavior: 'instant' })
   if ((!phone || q.has('fine')) && finest() > 1.15 && !navigator.connection?.saveData) setTimeout(() => (window.requestIdleCallback ?? setTimeout)(() => ok && finerForest(renderer, resend).catch(() => {}), { timeout: 4000 }), 3500) // twigs four times as fine, for a sharp screen
   if (ok) setTimeout(() => stock().catch(fallback), 1500)
 }
+const frames = window.requestAnimationFrame
+const eager = (on) => { window.requestAnimationFrame = on ? (job) => { breathe().then(() => job(performance.now())); return 0 } : frames }
+async function prepared() {
+  const { depth } = renderer
+  eager(!lifted); renderer.depth = true
+  const job = scenePass.compileAsync(renderer)
+  renderer.depth = depth
+  try { await job } finally { eager(false) }
+}
 /** Draw the scene from every point the fly-out passes through, so that no shader, model or picture is met for the first time on the way. */
 async function warm() {
-  const at = { p, pp }, stops = solo || still ? [0] : [0, 0.3, 0.5, 0.66, 1], until = performance.now() + 2600
+  const at = { p, pp }, stops = held || still ? [0] : [0, 0.3, 0.5, 0.66, 1], until = performance.now() + 2600
   for (const x of [...stops, at.pp]) {
     if (!ok) return
     if (performance.now() > until && x !== at.pp) continue
     p = pp = x; settledIn = false; shade.due = true; const keep = progress; update(0.016, performance.now(), x)
-    try { await scenePass.compileAsync(renderer) } catch {}
+    try { await prepared() } catch {}
     if (!ok) return
     key.shadow.needsUpdate = true; paintAir(renderer, camera); pipeline.render(); void keep
   }
@@ -1141,8 +1153,8 @@ const practised = (rec) => soon(Promise.all([sample.cast(rec), water.rehearse(re
 async function stock() {
   for (const name in skies) { await new Promise((r) => setTimeout(r, 300)); if (!ok) return; picture(name) }
   const order = [...BRIDGES].sort((a, b) => Math.abs(a.u - byId[hero].u) - Math.abs(b.u - byId[hero].u))
-  for (const b of solo || phone ? order.slice(0, 1) : order) { if (!ok) return; await Promise.allSettled([bridges.ready(b.id), land.dress(BRIDGES.indexOf(b))]); await new Promise((r) => setTimeout(r, 250)) }
-  if (!solo) for (const s of [...fleet.ships.values()].sort((a, b) => b.L - a.L).slice(0, 5)) { if (!ok) return; await fleet.detail(s, phone ? 1 : 2); await new Promise((r) => setTimeout(r, 250)) }
+  for (const b of held || phone ? order.slice(0, 1) : order) { if (!ok) return; await Promise.allSettled([bridges.ready(b.id), land.dress(BRIDGES.indexOf(b))]); await new Promise((r) => setTimeout(r, 250)) }
+  if (!held) for (const s of [...fleet.ships.values()].sort((a, b) => b.L - a.L).slice(0, 5)) { if (!ok) return; await fleet.detail(s, phone ? 1 : 2); await new Promise((r) => setTimeout(r, 250)) }
 }
 const stats = (window.__seaway = { fps: 0, rays, heroSides: (id) => { const b = byId[id], a = heroShot(b, false), c = heroShot(b, true); return { near: [a.hidden, outward(b, a.shot)], far: [c.hidden, outward(b, c.shot)], now: heroCam.far, status: live(id)?.status } }, shot: (o) => { heroCam.pin = { ...heroCam.pin, ...o }; track.slice(0, 1).forEach((k) => Object.assign(k[1], o)) } /* a staged photograph pins the camera, so the fit cannot ease it away */, look: (n, o) => { Object.assign(LOOK[n], o); body.dataset.light = n; if (ok) applyLight() }, haze: (v) => (clear = v), grain: (v) => (dust.value = v), square: () => (settledIn = false), calm: () => { feed.bridges.forEach((b) => Object.assign(b, { status: 'open', boats: [] })); feed.boats.clear(); push() }, say: (id, status) => { const b = feed.bridges.get(id); if (b) { Object.assign(b, { status }); const m = bridges.list.find((x) => x.id === id); m.first = true; push() } }, cam, feed, go, goShip, goWhole, renderer, scene, camera, runDemo, runTwin, sample, fleet, bridges, free, setHero, explore, land, water, pass: (v) => (p = pp = v), target: () => target, track: () => track, otherSide: () => { const b = byId[hero], s = heroShot(b, (heroCam.far = !heroCam.far)).shot; heroCam.since = performance.now(); heroCam.goal = s; Object.assign(heroCam.now, s); heroCam.v = {}; track = story(b); return heroCam.far }, path: (x) => {
   p = pp = x; flight = null; moveCamera(0, lifted / 1000, true)
@@ -1222,7 +1234,7 @@ function keepPace(gap, now) {
 function frame(stamp) {
   if (!ok) return
   try {
-    if (!seen || document.hidden || (solo && sy > SH)) { if (last) resetPace(); return }
+    if (!seen || document.hidden || (held && sy > SH)) { if (last) resetPace(); return }
     const now = stamp ?? performance.now(), tick = now - pace.previous
     if (tick > 400 && pace.previous) resetPace()
     // Observe every animation callback, including ones we skip. Otherwise 60 Hz can look like 120 forever.

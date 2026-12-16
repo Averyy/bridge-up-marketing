@@ -136,7 +136,8 @@ function skywayTraffic(deck) {
 
 /** Where the Skyway stands, and which way it runs, for whoever needs to know what it shades. */
 export const skywayAt = shared(new THREE.Vector4(0, 0, 0, 0)), skywayWay = shared(new THREE.Vector2(1, 0))
-export function buildBridges(scene) {
+export const fetchSpan = (type) => { for (const part of PARTS[type] ?? []) model(`spans/${type}-${part}_2`); if (type?.startsWith('lift')) model(`spans/${type}-sheave_2`) }
+export function buildBridges(scene, { far = Infinity } = {}) {
   const steel = palette(STEEL), cable = mat('cable', '#2d3439', '#59666f', { roughness: 0.6, metalness: 0.4 })
   const mine = (o) => o.userData.bridge ?? list[0], washed = uniform(new THREE.Color()).onObjectUpdate(({ object }) => mine(object).tint), strength = uniform(1).onObjectUpdate(({ object }) => mine(object).glowBy)
   const coat = painted(steel, { glowTint: washed, glowAmount: strength, snowy: winter, trussed: true })
@@ -261,7 +262,7 @@ export function buildBridges(scene) {
       if (gl.visible) { gl.position.set(b.g.position.x, b.g.position.y + 18 * b.size, b.g.position.z); gl.scale.setScalar(dist * (b.status === 'open' ? 0.015 : 0.034)) }
       const want = k < 1.5 && Math.abs(b.u - focusU) < 620 && dist < 1600 ? 2 : 0
       reflects(b, want === 2)
-      fit(b, want).catch(() => {})
+      if (Math.abs(b.u - focusU) < far) fit(b, want).catch(() => {})
       const show = b.lod[want]?.set ? want : [2, 0].find((i) => b.lod[i]?.set)
       for (const i in b.lod) if (b.lod[i].set) { const on = +i === show; b.lod[i].set.visible = on; if (on) b.lod[i].move(b.f) }
     }

@@ -39,3 +39,4 @@
 @media (max-width: 820px) { .board-top { padding-top: 118px } }
 @media (min-width: 821px) and (max-width: 1180px) { .opening.short .say:has([data-tally]) { padding-top: 140px } }
 .front h2.big:not(.grand) { font: 600 clamp(36px, 5.2vw, 84px)/.98 var(--head); letter-spacing: -.043em } .front .split:has(h2.big) { gap: 30px clamp(30px, 6vw, 110px) } .front .split > * > h2.big + .lead { margin-top: 26px }
+@media (max-width: 820px), (max-height: 520px) and (pointer: coarse) { .to3d { display: none !important } }

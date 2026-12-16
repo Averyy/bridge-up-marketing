@@ -38,10 +38,12 @@ function install(t, sharp) {
   if (old !== picture) setTimeout(() => release(old), 3000)
   return true
 }
+let early = null
+export function fetchForest(small, summer) { season = summer ? '-summer' : ''; early = any(small ? 'forest-small' : 'forest'); early.catch(() => {}) }
 /** Fetch the sheet. A phone's trees are never more than a couple of hundred dots tall, so it is sent a quarter of the picture. */
 export async function unrollForest(small, summer) {
   season = summer ? '-summer' : ''
-  try { install(await any(small ? 'forest-small' : 'forest'), false) } catch (error) { console.warn('Forest', error) }
+  try { install(await (early ?? any(small ? 'forest-small' : 'forest')), false) } catch (error) { console.warn('Forest', error) }
 }
 /** The same sheet at four times the detail, for sharp screens. It is fetched once everything is on screen and calm, and takes the first one's place between two frames. */
 export async function finerForest(renderer, then) {

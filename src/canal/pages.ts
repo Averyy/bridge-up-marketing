@@ -97,7 +97,7 @@ export function canalPage(c: Ctx) {
     <div class="split rise" style="margin-top:clamp(40px,5vw,72px)"><p class="body">${H.facts1}</p><p class="body" style="margin-top:0">${H.facts2}</p></div></div></section>
   <section class="band tight"><div class="wrap"><div class="years">
     <div class="rise"><b>1928</b><p>${L.year1928}</p></div><div class="rise"><b>1929</b><p>${L.year1929}</p></div><div class="rise"><b>1932</b><p>${L.year1932}</p></div><div class="rise"><b>2001</b><p>${L.year2001}</p></div></div>
-    <div class="acts"><a class="solid" href="${p("/#map")}">${L.seeIn3d}</a><a class="line" href="${p("/bridges?region=st-catharines")}">${M.bridgePages.viewOnMap}</a><a class="line" href="${p("/bridges/st-catharines")}">${regionName(c, "st-catharines")}</a><a class="line" href="${p("/bridges/port-colborne")}">${regionName(c, "port-colborne")}</a></div><p class="note" style="margin-top:22px">${c.seaway(M.bridgePages.independentNote)}</p></div></section>
+    <div class="acts"><a class="solid to3d" href="${p("/#map")}">${L.seeIn3d}</a><a class="line" href="${p("/bridges?region=st-catharines")}">${M.bridgePages.viewOnMap}</a><a class="line" href="${p("/bridges/st-catharines")}">${regionName(c, "st-catharines")}</a><a class="line" href="${p("/bridges/port-colborne")}">${regionName(c, "port-colborne")}</a></div><p class="note" style="margin-top:22px">${c.seaway(M.bridgePages.independentNote)}</p></div></section>
 </div></main>`;
 }
 
@@ -249,9 +249,9 @@ export function homePage(c: Ctx) {
   const warn = gl && gl.warn && gl.whi ? fill(L.pushClosingSoonIn, { lo: gl.wlo, hi: gl.whi }) : L.pushClosingSoon;
   const closed = gl ? fill(L.pushClosedOpensIn, { lo: gl.lo, hi: gl.hi }) : L.pushClosedOpensIn;
   return `<main id="main" class="front">
-  <div class="film" id="film"><script>try{if(sessionStorage.getItem('reel')&&/reload|back/.test(performance.getEntriesByType('navigation')[0].type))document.getElementById('film').classList.add('long')}catch(e){}</script>
+  <div class="film" id="film"><script>if(matchMedia('(max-width: 820px), (max-height: 520px) and (pointer: coarse)').matches&&!/\\/canal\\/?$/.test(location.pathname))document.body.classList.add('mapless');else try{if(sessionStorage.getItem('reel')&&/reload|back/.test(performance.getEntriesByType('navigation')[0].type))document.getElementById('film').classList.add('long')}catch(e){}</script>
     <div class="stage" id="stage">
-      ${still("glendale-ave", "phone")}
+      ${still("glendale-ave", "phone", Object.fromEntries(welland(c).map((b) => [b.id, b.slug])))}
       <canvas id="view" aria-hidden="true"></canvas>
       <p class="caption one">${L.captionOne}</p>
       <p class="caption two">${L.captionTwo}</p>
@@ -270,6 +270,9 @@ export function homePage(c: Ctx) {
     </div>
     <div class="anchor" id="map"></div>
   </div>
+  <section class="crossings"><header><h2>${L.wellandCanal}</h2><p data-fresh role="status"><span class="sk">${M.liveEngine.connecting}</span></p></header><nav aria-label="${L.wellandCanal}">${welland(c)
+    .map((b) => `<a href="${p(b.path)}" data-line="${b.id}"><img class="sk" src="/icons/status.unknown-light.svg" alt="" width="30" height="30"><span>${b.name}</span><small><span class="sk">${L.checking}</span></small></a>`)
+    .join("")}</nav><a class="more-map" href="${p("/bridges")}">${L.streetMapMore}</a></section>
   <div class="sheet">
     <section class="band before"><div class="wrap split"><div class="stay"><p class="pitch">${L.heroPitch}</p><h2 class="big rise">${F.smartTracking.rightBox.title}</h2><p class="lead rise">${L.predictionsLead}</p>
       <div class="defs rise" style="margin-top:clamp(36px,4vw,60px)"><div><b>${L.defShutTitle}</b><span>${L.defShutBody}</span></div><div><b>${L.defCloseTitle}</b><span>${L.defCloseBody}</span></div><div><b>${L.defShipTitle}</b><span>${L.defShipBody}</span></div></div></div>

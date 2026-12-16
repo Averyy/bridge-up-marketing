@@ -326,10 +326,8 @@ export const crumbs = (c: Ctx, ...more: [string, string][]) =>
     .map(([h, t]) => `<a href="${c.p(h)}">${t}</a>`)
     .join('<span aria-hidden="true">/</span>')}</nav>`;
 
-export const still = (slug: string, tall = "tall") =>
-  `<img id="poster" alt="" aria-hidden="true" fetchpriority="high" decoding="async"><script>(function(p){var s=null;try{s=localStorage.getItem('bridge')}catch(e){}if(!/\\?.*noposter/.test(location.href)&&!(${
-    slug === "glendale-ave" ? "document.body.dataset.bridge===undefined&&s" : "false"
-  })&&scrollY<40){p.onload=function(){p.classList.add('up')};p.src='/posters/${slug}-'+document.body.dataset.light+'-'+(innerWidth<821?'${tall}':'wide')+'.webp'}})(document.getElementById('poster'))</script>`;
+export const still = (slug: string, tall = "tall", saved: Record<string, string> = {}) =>
+  `<img id="poster" alt="" aria-hidden="true" fetchpriority="high" decoding="async"><script>(function(p,m){var s=null;try{s=m[localStorage.getItem('bridge')]}catch(e){}if(!/\\?.*noposter/.test(location.href)&&scrollY<40){p.onload=function(){p.classList.add('up')};p.src='/posters/'+(s||'${slug}')+'-'+document.body.dataset.light+'-'+(innerWidth<821?'${tall}':'wide')+'.webp'}})(document.getElementById('poster'),${JSON.stringify(saved)})</script>`;
 
 const CHARTS = path.join(process.cwd(), "src/canal/charts");
 
