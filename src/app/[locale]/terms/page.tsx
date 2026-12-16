@@ -1,58 +1,72 @@
-import { Header, Footer } from "@/components/layout";
-import { getTranslations, setRequestLocale } from "next-intl/server";
-import { Metadata } from "next";
-import { Link } from "@/i18n/navigation";
-import { englishOnlyAlternates } from "@/lib/seo";
+import type { Metadata } from "next";
+import { setRequestLocale } from "next-intl/server";
+import { Locale } from "@/i18n/routing";
+import { canalContext } from "@/canal/content";
+import { canalMeta } from "@/canal/meta";
+import { CanalShell } from "@/canal/CanalShell";
+import { localePath } from "@/lib/seo";
+import "@/canal/cssPlain";
 
-type Props = {
-  params: Promise<{ locale: string }>;
-};
+type Props = { params: Promise<{ locale: string }> };
+
+const ENGLISH = "/terms";
+
+const TOC: [string, string][] = [
+  ["free-service", "Free Service"],
+  ["voluntary-contributions", "Voluntary Contributions"],
+  ["right-to-refuse-service", "Right to Refuse Service"],
+  ["new-features-and-modifications", "New Features and Modifications"],
+  ["limited-license", "Limited License"],
+  ["notices-and-claims", "Notices and Claims"],
+  ["termination-of-terms", "Termination of Terms"],
+  ["exclusion-of-warranties", "Exclusion of Warranties"],
+  ["limitation-of-liability", "Limitation of Liability"],
+  ["indemnification", "Indemnification"],
+  ["driving-safety", "Driving Safety"],
+  ["confidentiality-and-security", "Confidentiality and Security"],
+  ["childrens-online-privacy-protection-act-compliance", "Children's Online Privacy Protection Act Compliance"],
+  ["miscellaneous", "Miscellaneous"],
+  ["contact", "Contact"],
+];
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
-  const t = await getTranslations({ locale, namespace: "legal" });
-
-  return {
-    title: t("terms.title"),
-    description: t("terms.metaDescription"),
-    alternates: englishOnlyAlternates("/terms"),
-  };
+  const M = (await import(`../../../../messages/${locale}.json`)).default;
+  return canalMeta({ locale, path: "/terms", title: M.legal.terms.title, description: M.legal.terms.metaDescription, englishOnly: true });
 }
 
 export default async function TermsPage({ params }: Props) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const t = await getTranslations({ locale, namespace: "legal" });
-
-  const showLanguageNotice = locale !== "en";
-
+  const c = await canalContext(locale as Locale);
   return (
-    <>
-      <Header />
-      <main className="min-h-screen">
-        {/* Dark Hero */}
-        <section className="surface-dark bg-[var(--dark-bg)] pt-32 pb-16 relative overflow-hidden">
-          <div className="absolute top-0 right-0 w-[400px] h-[400px] bg-[var(--primary)]/10 rounded-full blur-3xl" />
-          <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8 relative">
-            <h1 className="text-4xl font-bold text-white">Terms of Service</h1>
-            <p className="mt-4 text-[var(--dark-text-muted)]">Last updated December 2025</p>
-          </div>
-        </section>
-
-        <div className="bg-white py-16 md:py-24">
-          <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-            {/* Language Notice for non-English users */}
-            {showLanguageNotice && (
-              <div className="mb-8 p-4 bg-blue-50 border border-blue-200 rounded-lg">
-                <p className="text-blue-800 text-sm">
-                  {t("englishOnlyNotice")}{" "}
-                  <Link href="/terms" locale="en" className="text-blue-600 hover:underline font-medium">
-                    {t("viewInEnglish")}
-                  </Link>
-                </p>
-              </div>
+    <CanalShell c={c} path="/terms">
+      <main id="main">
+        <div className="wrap">
+          <div className="legal-top">
+            <h1>
+              Terms
+              <br />
+              of Service
+            </h1>
+            <p className="lead" style={{ marginTop: 22, color: "var(--soft)" }}>
+              Last updated December 2025
+            </p>
+            {locale !== "en" && (
+              <p className="note" style={{ marginTop: 18 }}>
+                {c.M.legal.englishOnlyNotice} <a href={ENGLISH} hrefLang="en">{c.M.legal.viewInEnglish}</a>
+              </p>
             )}
-
+          </div>
+          <div className="legal">
+            <nav className="toc" aria-label={c.L.onThisPage}>
+              {TOC.map(([id, t]) => (
+                <a key={id} href={`#${id}`}>
+                  {t}
+                </a>
+              ))}
+            </nav>
+            <div className="prose">
             {/* Intro section */}
             <div className="space-y-6 text-gray-600 leading-relaxed">
               <p>
@@ -87,7 +101,7 @@ export default async function TermsPage({ params }: Props) {
             <div className="mt-16 space-y-12">
               {/* Free Service */}
               <section>
-                <h2 className="text-2xl font-bold text-gray-900 mb-4">Free Service</h2>
+                <h2 id="free-service" className="text-2xl font-bold text-gray-900 mb-4">Free Service</h2>
                 <div className="space-y-4 text-gray-600 leading-relaxed">
                   <p>
                     Bridge Up is provided completely free of charge. All features are available to all
@@ -104,7 +118,7 @@ export default async function TermsPage({ params }: Props) {
 
               {/* Voluntary Contributions */}
               <section>
-                <h2 className="text-2xl font-bold text-gray-900 mb-4">Voluntary Contributions</h2>
+                <h2 id="voluntary-contributions" className="text-2xl font-bold text-gray-900 mb-4">Voluntary Contributions</h2>
                 <div className="space-y-4 text-gray-600 leading-relaxed">
                   <p>
                     Users may choose to support Bridge Up&apos;s development through voluntary contributions
@@ -122,7 +136,7 @@ export default async function TermsPage({ params }: Props) {
 
               {/* Right to Refuse Service */}
               <section>
-                <h2 className="text-2xl font-bold text-gray-900 mb-4">Right to Refuse Service</h2>
+                <h2 id="right-to-refuse-service" className="text-2xl font-bold text-gray-900 mb-4">Right to Refuse Service</h2>
                 <p className="text-gray-600 leading-relaxed">
                   Bridge Up reserves the right to refuse service to anyone, anywhere, anytime, for any
                   reason. Such as, but not limited to: using the app for unintended purposes, using an
@@ -133,7 +147,7 @@ export default async function TermsPage({ params }: Props) {
 
               {/* New Features */}
               <section>
-                <h2 className="text-2xl font-bold text-gray-900 mb-4">New Features and Modifications</h2>
+                <h2 id="new-features-and-modifications" className="text-2xl font-bold text-gray-900 mb-4">New Features and Modifications</h2>
                 <p className="text-gray-600 leading-relaxed">
                   We may from time to time introduce new features to the service or modify or delete
                   existing features. We will post any new or modified features when they become available,
@@ -144,7 +158,7 @@ export default async function TermsPage({ params }: Props) {
 
               {/* Limited License */}
               <section>
-                <h2 className="text-2xl font-bold text-gray-900 mb-4">Limited License</h2>
+                <h2 id="limited-license" className="text-2xl font-bold text-gray-900 mb-4">Limited License</h2>
                 <div className="space-y-4 text-gray-600 leading-relaxed">
                   <p>
                     We grant to you a limited, non-sublicensable, non-exclusive and revocable license to
@@ -167,7 +181,7 @@ export default async function TermsPage({ params }: Props) {
 
               {/* Notices and Claims */}
               <section>
-                <h2 className="text-2xl font-bold text-gray-900 mb-4">Notices and Claims</h2>
+                <h2 id="notices-and-claims" className="text-2xl font-bold text-gray-900 mb-4">Notices and Claims</h2>
                 <p className="text-gray-600 leading-relaxed">
                   If you believe that anything in Bridge Up infringes upon any copyright which you own
                   or control, you may send a notification to:{" "}
@@ -179,7 +193,7 @@ export default async function TermsPage({ params }: Props) {
 
               {/* Termination */}
               <section>
-                <h2 className="text-2xl font-bold text-gray-900 mb-4">Termination of Terms</h2>
+                <h2 id="termination-of-terms" className="text-2xl font-bold text-gray-900 mb-4">Termination of Terms</h2>
                 <div className="space-y-4 text-gray-600 leading-relaxed">
                   <p>
                     Without limiting other remedies, Bridge Up may suspend or terminate this Agreement
@@ -203,7 +217,7 @@ export default async function TermsPage({ params }: Props) {
 
               {/* Exclusion of Warranties */}
               <section>
-                <h2 className="text-2xl font-bold text-gray-900 mb-4">Exclusion of Warranties</h2>
+                <h2 id="exclusion-of-warranties" className="text-2xl font-bold text-gray-900 mb-4">Exclusion of Warranties</h2>
                 <div className="space-y-4 text-gray-600 leading-relaxed">
                   <p className="font-semibold text-gray-900 bg-gray-50 p-4 rounded-lg border-l-4 border-gray-400">
                     TO THE MAXIMUM EXTENT PERMITTED BY LAW: THE SERVICES ARE PROVIDED &quot;AS IS&quot; AND USED
@@ -229,7 +243,7 @@ export default async function TermsPage({ params }: Props) {
 
               {/* Limitation of Liability */}
               <section>
-                <h2 className="text-2xl font-bold text-gray-900 mb-4">Limitation of Liability</h2>
+                <h2 id="limitation-of-liability" className="text-2xl font-bold text-gray-900 mb-4">Limitation of Liability</h2>
                 <div className="space-y-4 text-gray-600 leading-relaxed">
                   <p className="font-semibold text-gray-900 bg-gray-50 p-4 rounded-lg border-l-4 border-gray-400">
                     YOU ACKNOWLEDGE AND AGREE THAT BRIDGE UP SHALL HAVE NO LIABILITY WHATSOEVER, WHETHER
@@ -252,7 +266,7 @@ export default async function TermsPage({ params }: Props) {
 
               {/* Indemnification */}
               <section>
-                <h2 className="text-2xl font-bold text-gray-900 mb-4">Indemnification</h2>
+                <h2 id="indemnification" className="text-2xl font-bold text-gray-900 mb-4">Indemnification</h2>
                 <p className="text-gray-600 leading-relaxed">
                   If any third party brings a claim against Bridge Up in connection with, or arising
                   out of: breach of these Terms; breach of any applicable law or regulation; your
@@ -264,7 +278,7 @@ export default async function TermsPage({ params }: Props) {
 
               {/* Driving Safety */}
               <section>
-                <h2 className="text-2xl font-bold text-gray-900 mb-4">Driving Safety</h2>
+                <h2 id="driving-safety" className="text-2xl font-bold text-gray-900 mb-4">Driving Safety</h2>
                 <p className="text-gray-600 leading-relaxed">
                   While Bridge Up supports CarPlay for safer in-vehicle use, you are solely responsible
                   for safe driving practices. Never interact with the app in ways that distract from
@@ -275,18 +289,18 @@ export default async function TermsPage({ params }: Props) {
 
               {/* Confidentiality */}
               <section>
-                <h2 className="text-2xl font-bold text-gray-900 mb-4">Confidentiality and Security</h2>
+                <h2 id="confidentiality-and-security" className="text-2xl font-bold text-gray-900 mb-4">Confidentiality and Security</h2>
                 <p className="text-gray-600 leading-relaxed">
                   We are committed to respecting your privacy and the confidentiality of your personal
                   information. We will process your personal information in accordance with our{" "}
-                  <Link href="/privacy" className="text-[var(--primary)] hover:underline">Privacy Policy</Link>.
+                  <a href={localePath(locale as Locale, "/privacy")}>Privacy Policy</a>.
                   Please read it carefully before using the Services.
                 </p>
               </section>
 
               {/* COPPA */}
               <section>
-                <h2 className="text-2xl font-bold text-gray-900 mb-4">Children&apos;s Online Privacy Protection Act Compliance</h2>
+                <h2 id="childrens-online-privacy-protection-act-compliance" className="text-2xl font-bold text-gray-900 mb-4">Children&apos;s Online Privacy Protection Act Compliance</h2>
                 <p className="text-gray-600 leading-relaxed">
                   We never collect or maintain information from those we actually know are under 13,
                   and no part of our service is structured to attract anyone under 13.
@@ -295,7 +309,7 @@ export default async function TermsPage({ params }: Props) {
 
               {/* Miscellaneous */}
               <section>
-                <h2 className="text-2xl font-bold text-gray-900 mb-4">Miscellaneous</h2>
+                <h2 id="miscellaneous" className="text-2xl font-bold text-gray-900 mb-4">Miscellaneous</h2>
                 <div className="space-y-4 text-gray-600 leading-relaxed">
                   <p>
                     These Terms constitute the entire agreement between you and Bridge Up with respect
@@ -324,7 +338,7 @@ export default async function TermsPage({ params }: Props) {
 
               {/* Contact */}
               <section>
-                <h2 className="text-2xl font-bold text-gray-900 mb-4">Contact</h2>
+                <h2 id="contact" className="text-2xl font-bold text-gray-900 mb-4">Contact</h2>
                 <p className="text-gray-600 leading-relaxed">
                   Questions about these terms? Contact us at{" "}
                   <a href="mailto:legal@bridgeup.app" className="text-[var(--primary)] hover:underline">
@@ -333,10 +347,10 @@ export default async function TermsPage({ params }: Props) {
                 </p>
               </section>
             </div>
+            </div>
           </div>
         </div>
       </main>
-      <Footer />
-    </>
+    </CanalShell>
   );
 }

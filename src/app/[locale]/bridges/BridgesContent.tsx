@@ -1,8 +1,7 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback, Suspense } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useSearchParams } from "next/navigation";
-import { Header } from "@/components/layout";
 import { RegionCards } from "@/components/RegionCards";
 import { useData } from "@/lib/useData";
 import { useTranslations } from "next-intl";
@@ -23,7 +22,7 @@ const BridgeMap = dynamic(() => import("@/components/BridgeMap"), {
   loading: () => <MapLoading />,
 });
 
-function BridgesMapContent() {
+export function BridgesMapContent() {
   const searchParams = useSearchParams();
   const [focusedRegion, setFocusedRegion] = useState<string | null>(null);
   const { regions, loading } = useData();
@@ -151,29 +150,6 @@ function BridgesMapContent() {
           />
         </div>
       </div>
-    </>
-  );
-}
-
-export default function BridgesContent() {
-  const t = useTranslations("bridges");
-
-  return (
-    <>
-      <Header forceScrolled />
-      {/* Full-viewport map in normal flow (not fixed) so the crawlable directory
-          section and footer below it are reachable by scrolling. */}
-      <main className="surface-dark relative h-dvh bg-[var(--dark-bg)] overflow-hidden">
-        <Suspense
-          fallback={
-            <div className="w-full h-full bg-[#0a0a0a] flex items-center justify-center">
-              <div className="text-white/60">{t("loadingMap")}</div>
-            </div>
-          }
-        >
-          <BridgesMapContent />
-        </Suspense>
-      </main>
     </>
   );
 }

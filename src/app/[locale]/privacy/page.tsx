@@ -1,63 +1,75 @@
-import { Header, Footer } from "@/components/layout";
-import { getTranslations, setRequestLocale } from "next-intl/server";
-import { Metadata } from "next";
-import { Link } from "@/i18n/navigation";
-import { englishOnlyAlternates } from "@/lib/seo";
+import type { Metadata } from "next";
+import { setRequestLocale } from "next-intl/server";
+import { Locale } from "@/i18n/routing";
+import { canalContext } from "@/canal/content";
+import { canalMeta } from "@/canal/meta";
+import { CanalShell } from "@/canal/CanalShell";
+import "@/canal/cssPlain";
 
-type Props = {
-  params: Promise<{ locale: string }>;
-};
+type Props = { params: Promise<{ locale: string }> };
+
+const ENGLISH = "/privacy";
+
+const TOC: [string, string][] = [
+  ["summary-in-plain-words", "Summary in Plain Words"],
+  ["intro", "Intro"],
+  ["what-we-collect", "What We Collect"],
+  ["bridge-notifications", "Bridge Notifications"],
+  ["analytics", "Analytics"],
+  ["ads", "Ads"],
+  ["how-information-is-used", "How Information is Used"],
+  ["how-we-protect-information", "How We Protect Information"],
+  ["your-rights", "Your Rights"],
+  ["california-online-privacy-protection-act-compliance", "California Online Privacy Protection Act Compliance"],
+  ["childrens-online-privacy-protection-act-compliance", "Children's Online Privacy Protection Act Compliance"],
+  ["information-for-european-union-customers", "Information for European Union Customers"],
+  ["international-transfers-of-information", "International Transfers of Information"],
+  ["future-changes", "Future Changes"],
+];
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
-  const t = await getTranslations({ locale, namespace: "legal" });
-
-  return {
-    title: t("privacy.title"),
-    description: t("privacy.metaDescription"),
-    alternates: englishOnlyAlternates("/privacy"),
-  };
+  const M = (await import(`../../../../messages/${locale}.json`)).default;
+  return canalMeta({ locale, path: "/privacy", title: M.legal.privacy.title, description: M.legal.privacy.metaDescription, englishOnly: true });
 }
 
 export default async function PrivacyPage({ params }: Props) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const t = await getTranslations({ locale, namespace: "legal" });
-
-  const showLanguageNotice = locale !== "en";
-
+  const c = await canalContext(locale as Locale);
   return (
-    <>
-      <Header />
-      <main className="min-h-screen">
-        {/* Dark Hero */}
-        <section className="surface-dark bg-[var(--dark-bg)] pt-32 pb-16 relative overflow-hidden">
-          <div className="absolute top-0 right-0 w-[400px] h-[400px] bg-[var(--primary)]/10 rounded-full blur-3xl" />
-          <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8 relative">
-            <h1 className="text-4xl font-bold text-white">Privacy Policy</h1>
-            <p className="mt-4 text-[var(--dark-text-muted)]">Last updated December 2026</p>
-          </div>
-        </section>
-
-        <div className="bg-white py-16 md:py-24">
-          <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-            {/* Language Notice for non-English users */}
-            {showLanguageNotice && (
-              <div className="mb-8 p-4 bg-blue-50 border border-blue-200 rounded-lg">
-                <p className="text-blue-800 text-sm">
-                  {t("englishOnlyNotice")}{" "}
-                  <Link href="/privacy" locale="en" className="text-blue-600 hover:underline font-medium">
-                    {t("viewInEnglish")}
-                  </Link>
-                </p>
-              </div>
+    <CanalShell c={c} path="/privacy">
+      <main id="main">
+        <div className="wrap">
+          <div className="legal-top">
+            <h1>
+              Privacy
+              <br />
+              Policy
+            </h1>
+            <p className="lead" style={{ marginTop: 22, color: "var(--soft)" }}>
+              Last updated December 2026
+            </p>
+            {locale !== "en" && (
+              <p className="note" style={{ marginTop: 18 }}>
+                {c.M.legal.englishOnlyNotice} <a href={ENGLISH} hrefLang="en">{c.M.legal.viewInEnglish}</a>
+              </p>
             )}
-
+          </div>
+          <div className="legal">
+            <nav className="toc" aria-label={c.L.onThisPage}>
+              {TOC.map(([id, t]) => (
+                <a key={id} href={`#${id}`}>
+                  {t}
+                </a>
+              ))}
+            </nav>
+            <div className="prose">
             {/* Sections */}
             <div className="space-y-12">
               {/* Summary */}
               <section>
-                <h2 className="text-2xl font-bold text-gray-900 mb-4">Summary in Plain Words</h2>
+                <h2 id="summary-in-plain-words" className="text-2xl font-bold text-gray-900 mb-4">Summary in Plain Words</h2>
                 <p className="text-gray-600 leading-relaxed">
                   There is no code or tracking from Facebook in the app. There is no code or tracking
                   from Google in the app. We do not require any PII (personally identifiable information)
@@ -67,7 +79,7 @@ export default async function PrivacyPage({ params }: Props) {
 
               {/* Intro */}
               <section>
-                <h2 className="text-2xl font-bold text-gray-900 mb-4">Intro</h2>
+                <h2 id="intro" className="text-2xl font-bold text-gray-900 mb-4">Intro</h2>
                 <div className="space-y-4 text-gray-600 leading-relaxed">
                   <p>
                     We want to make it clear how we use your data because that&apos;s what we want from
@@ -83,7 +95,7 @@ export default async function PrivacyPage({ params }: Props) {
 
               {/* What We Collect */}
               <section>
-                <h2 className="text-2xl font-bold text-gray-900 mb-4">What We Collect</h2>
+                <h2 id="what-we-collect" className="text-2xl font-bold text-gray-900 mb-4">What We Collect</h2>
                 <ul className="space-y-6 text-gray-600 leading-relaxed">
                   <li className="pl-4 border-l-2 border-[var(--primary)]">
                     <strong className="text-gray-900">Location Access:</strong> If you enable location access, we use it to show
@@ -115,7 +127,7 @@ export default async function PrivacyPage({ params }: Props) {
 
               {/* Bridge Notifications */}
               <section id="bridge-notifications" className="scroll-mt-24">
-                <h2 className="text-2xl font-bold text-gray-900 mb-4">Bridge Notifications</h2>
+                <h2 id="bridge-notifications" className="text-2xl font-bold text-gray-900 mb-4">Bridge Notifications</h2>
                 <div className="space-y-4 text-gray-600 leading-relaxed">
                   <p>
                     When you tap &quot;Notify me&quot; to watch a bridge, your device sends us an Apple
@@ -149,7 +161,7 @@ export default async function PrivacyPage({ params }: Props) {
 
               {/* Analytics */}
               <section>
-                <h2 className="text-2xl font-bold text-gray-900 mb-4">Analytics</h2>
+                <h2 id="analytics" className="text-2xl font-bold text-gray-900 mb-4">Analytics</h2>
                 <p className="text-gray-600 leading-relaxed">
                   Bridge Up collects anonymous statistics, such as the percentage of users who use
                   particular features, to improve the app. This data cannot be used to identify you
@@ -159,7 +171,7 @@ export default async function PrivacyPage({ params }: Props) {
 
               {/* Ads */}
               <section>
-                <h2 className="text-2xl font-bold text-gray-900 mb-4">Ads</h2>
+                <h2 id="ads" className="text-2xl font-bold text-gray-900 mb-4">Ads</h2>
                 <p className="text-gray-600 leading-relaxed">
                   Bridge Up&apos;s app collects nothing for, or related to, ads.
                 </p>
@@ -167,7 +179,7 @@ export default async function PrivacyPage({ params }: Props) {
 
               {/* How Information is Used */}
               <section>
-                <h2 className="text-2xl font-bold text-gray-900 mb-4">How Information is Used</h2>
+                <h2 id="how-information-is-used" className="text-2xl font-bold text-gray-900 mb-4">How Information is Used</h2>
                 <div className="space-y-4 text-gray-600 leading-relaxed">
                   <p>
                     We use the information we collect to operate and improve our website, apps, and
@@ -192,7 +204,7 @@ export default async function PrivacyPage({ params }: Props) {
 
               {/* How We Protect Information */}
               <section>
-                <h2 className="text-2xl font-bold text-gray-900 mb-4">How We Protect Information</h2>
+                <h2 id="how-we-protect-information" className="text-2xl font-bold text-gray-900 mb-4">How We Protect Information</h2>
                 <p className="text-gray-600 leading-relaxed">
                   We implement numerous security measures to help keep your information secure. For
                   instance, all communication with the app and website requires HTTPS encryption.
@@ -201,7 +213,7 @@ export default async function PrivacyPage({ params }: Props) {
 
               {/* Your Rights */}
               <section>
-                <h2 className="text-2xl font-bold text-gray-900 mb-4">Your Rights</h2>
+                <h2 id="your-rights" className="text-2xl font-bold text-gray-900 mb-4">Your Rights</h2>
                 <div className="space-y-4 text-gray-600 leading-relaxed">
                   <p>
                     You can access or delete your personal information anytime by emailing us at{" "}
@@ -220,7 +232,7 @@ export default async function PrivacyPage({ params }: Props) {
 
               {/* California Compliance */}
               <section>
-                <h2 className="text-2xl font-bold text-gray-900 mb-4">California Online Privacy Protection Act Compliance</h2>
+                <h2 id="california-online-privacy-protection-act-compliance" className="text-2xl font-bold text-gray-900 mb-4">California Online Privacy Protection Act Compliance</h2>
                 <p className="text-gray-600 leading-relaxed">
                   We comply with the California Online Privacy Protection Act. We therefore will not
                   distribute your personal information to outside parties without your consent.
@@ -229,7 +241,7 @@ export default async function PrivacyPage({ params }: Props) {
 
               {/* COPPA */}
               <section>
-                <h2 className="text-2xl font-bold text-gray-900 mb-4">Children&apos;s Online Privacy Protection Act Compliance</h2>
+                <h2 id="childrens-online-privacy-protection-act-compliance" className="text-2xl font-bold text-gray-900 mb-4">Children&apos;s Online Privacy Protection Act Compliance</h2>
                 <p className="text-gray-600 leading-relaxed">
                   We never collect or maintain information at our website from those we actually know
                   are under 13, and no part of our website is structured to attract anyone under 13.
@@ -238,7 +250,7 @@ export default async function PrivacyPage({ params }: Props) {
 
               {/* EU */}
               <section>
-                <h2 className="text-2xl font-bold text-gray-900 mb-4">Information for European Union Customers</h2>
+                <h2 id="information-for-european-union-customers" className="text-2xl font-bold text-gray-900 mb-4">Information for European Union Customers</h2>
                 <p className="text-gray-600 leading-relaxed">
                   By using our services and providing your information, you authorize us to collect,
                   use, and store your information outside of the European Union.
@@ -247,7 +259,7 @@ export default async function PrivacyPage({ params }: Props) {
 
               {/* International */}
               <section>
-                <h2 className="text-2xl font-bold text-gray-900 mb-4">International Transfers of Information</h2>
+                <h2 id="international-transfers-of-information" className="text-2xl font-bold text-gray-900 mb-4">International Transfers of Information</h2>
                 <p className="text-gray-600 leading-relaxed">
                   Information may be processed, stored, and used outside of the country in which you
                   are located. Data privacy laws vary across jurisdictions, and different laws may be
@@ -257,17 +269,17 @@ export default async function PrivacyPage({ params }: Props) {
 
               {/* Future Changes */}
               <section>
-                <h2 className="text-2xl font-bold text-gray-900 mb-4">Future Changes</h2>
+                <h2 id="future-changes" className="text-2xl font-bold text-gray-900 mb-4">Future Changes</h2>
                 <p className="text-gray-600 leading-relaxed">
                   We can and likely will update our privacy policy in the future. Visit this page to
                   be aware of the policy you are agreeing to by using our services.
                 </p>
               </section>
             </div>
+            </div>
           </div>
         </div>
       </main>
-      <Footer />
-    </>
+    </CanalShell>
   );
 }
