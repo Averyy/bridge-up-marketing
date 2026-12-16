@@ -2,7 +2,7 @@
 // Chainages are metres south of the Lake Ontario pier heads. They come from the Bridge Up
 // backend's surveyed line (data © OpenStreetMap contributors, ODbL). Near every lock and bridge the
 // model is true to scale; the long empty reaches between them are shortened. Order is never changed.
-import line from './welland.json'
+import line from './welland.json' with { type: 'json' }
 import { t } from './lang.js'
 
 const D = Math.PI / 180

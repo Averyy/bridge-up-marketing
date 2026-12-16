@@ -161,7 +161,7 @@ function connect() {
   socket.onclose = () => { if (socket === ws) closed() }
 }
 function resume() {
-  if (!running) { running = true; tries = 0; check(true); if (!document.body.classList.contains('street')) connect() }
+  if (!running) { running = true; tries = 0; check(true); connect() }
   else check()
 }
 export async function startFeed() {

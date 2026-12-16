@@ -54,6 +54,7 @@ type SelectedItem = SelectedBridge | SelectedVessel | SelectedGroup | null;
 interface BridgeMapProps {
   focusedRegion?: string | null;
   onRegionClear?: () => void;
+  onFail?: (failed: boolean) => void;
 }
 
 // Bridge pin: a solid disc with the status icon centred on it. The app draws
@@ -621,7 +622,7 @@ function updateVesselMarker(entry: VesselMarkerEntry, bearing: number): void {
   entry.renderedAngle = angle;
 }
 
-export default function BridgeMap({ focusedRegion, onRegionClear }: BridgeMapProps) {
+export default function BridgeMap({ focusedRegion, onRegionClear, onFail }: BridgeMapProps) {
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<mapboxgl.Map | null>(null);
   const bridgeMarkersRef = useRef<Map<string, BridgeMarkerEntry>>(new Map());
@@ -630,6 +631,7 @@ export default function BridgeMap({ focusedRegion, onRegionClear }: BridgeMapPro
   const lastAppliedRegionRef = useRef<string | null>(null);
   const isProgrammaticMoveRef = useRef(false);
   const onRegionClearRef = useRef(onRegionClear);
+  const onFailRef = useRef(onFail);
   const hasSetInitialMobileViewRef = useRef(false);
   const [selectedItem, setSelectedItem] = useState<SelectedItem>(null);
   const [mapLoaded, setMapLoaded] = useState(false);
@@ -745,20 +747,39 @@ export default function BridgeMap({ focusedRegion, onRegionClear }: BridgeMapPro
 
     mapboxgl.accessToken = process.env.NEXT_PUBLIC_MAPBOX_TOKEN || "";
 
-    map.current = new mapboxgl.Map({
-      container: mapContainer.current,
-      style: process.env.NEXT_PUBLIC_MAPBOX_STYLE || "mapbox://styles/mapbox/dark-v11",
-      center: [-76.5, 44.0],
-      zoom: 6,
-      pitch: 0,
-      bearing: 0,
-      // Rotating is allowed, as in the app (two-finger twist, right- or
-      // Ctrl-drag, Shift+arrows); a compass shows while the map is turned and
-      // resets north. Tilting isn't, as in the app.
-      maxPitch: 0,
-      pitchWithRotate: false,
-    });
+    const fail = () => onFailRef.current?.(true);
+    let styled = false;
+    const slow = setTimeout(() => !styled && fail(), 12000);
+
+    try {
+      map.current = new mapboxgl.Map({
+        container: mapContainer.current,
+        style: process.env.NEXT_PUBLIC_MAPBOX_STYLE || "mapbox://styles/mapbox/dark-v11",
+        center: [-76.5, 44.0],
+        zoom: 6,
+        pitch: 0,
+        bearing: 0,
+        // Rotating is allowed, as in the app (two-finger twist, right- or
+        // Ctrl-drag, Shift+arrows); a compass shows while the map is turned and
+        // resets north. Tilting isn't, as in the app.
+        maxPitch: 0,
+        pitchWithRotate: false,
+      });
+    } catch {
+      clearTimeout(slow);
+      fail();
+      return;
+    }
     map.current.touchPitch.disable();
+    map.current.on("style.load", () => {
+      styled = true;
+      clearTimeout(slow);
+      onFailRef.current?.(false);
+    });
+    map.current.on("error", (e) => {
+      const status = (e.error as { status?: number } | undefined)?.status;
+      if (!styled || status === 401 || status === 403) fail();
+    });
 
     map.current.on("load", () => {
       if (!map.current) return;
@@ -896,6 +917,7 @@ export default function BridgeMap({ focusedRegion, onRegionClear }: BridgeMapPro
     const bridgeMarkers = bridgeMarkersRef.current;
     const vesselMarkers = vesselMarkersRef.current;
     return () => {
+      clearTimeout(slow);
       // React runs cleanups in declaration order, so the group pins' own
       // effect cleanup would come after the map is gone: end them first
       // (destroy() is idempotent)
@@ -1588,8 +1610,8 @@ export default function BridgeMap({ focusedRegion, onRegionClear }: BridgeMapPro
       <div ref={mapContainer} className="w-full h-full" />
 
       {/* Loading overlay */}
-      {loading && (
-        <div className="absolute inset-0 flex items-center justify-center bg-[var(--dark-bg)]/50 backdrop-blur-sm">
+      {(loading || !mapLoaded) && (
+        <div className="maploading absolute inset-0 flex items-center justify-center bg-[var(--dark-bg)]/50 backdrop-blur-sm">
           <div className="flex items-center gap-3 bg-white/10 rounded-xl px-4 py-3 text-white">
             <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
             <span className="text-sm">{t("loadingMap")}</span>

@@ -2,6 +2,7 @@ import {
   APP,
   APPLE,
   attr,
+  preview,
   COFFEE,
   CanalBridge,
   Ctx,
@@ -235,6 +236,17 @@ export function notFoundPage(c: Ctx) {
 const note = (t: string, w: string) =>
   `<div class="push"><img src="/icons/BridgeUp-Logo-120.webp" alt="" width="40" height="40"><div><b>Glendale Ave.</b><p>${t}</p></div><time>${w}</time></div>`;
 
+const crossings = (c: Ctx, title: string, list: Ctx["bridges"]) =>
+  `<nav aria-label="${attr(title)}">${list
+    .flatMap((b) => (b.spans ?? [{ id: b.id, label: "" }]).map((s) => ({ b, ...s })))
+    .map(
+      ({ b, id, label }) =>
+        `<a href="${c.p(b.path)}" data-line="${id}"><img class="sk" src="/icons/status.unknown-light.svg" alt="" width="30" height="30"><span>${b.name}${
+          label ? `<em>${label}</em>` : ""
+        }</span><small><span class="sk">${c.L.checking}</span></small></a>`
+    )
+    .join("")}</nav>`;
+
 export function homePage(c: Ctx) {
   const { M, L, p } = c;
   const F = M.features;
@@ -270,21 +282,19 @@ export function homePage(c: Ctx) {
     </div>
     <div class="anchor" id="map"></div>
   </div>
-  <section class="crossings"><header><h2>${L.wellandCanal}</h2><p data-fresh role="status"><span class="sk">${M.liveEngine.connecting}</span></p></header><nav aria-label="${L.wellandCanal}">${welland(c)
-    .map((b) => `<a href="${p(b.path)}" data-line="${b.id}"><img class="sk" src="/icons/status.unknown-light.svg" alt="" width="30" height="30"><span>${b.name}</span><small><span class="sk">${L.checking}</span></small></a>`)
-    .join("")}</nav><a class="more-map" href="${p("/bridges")}">${L.streetMapMore}</a></section>
+  <section class="crossings"><header><h2>${L.wellandCanal}</h2><p data-fresh role="status"><span class="sk">${M.liveEngine.connecting}</span></p></header>${crossings(c, L.wellandCanal, welland(c))}<header><h2>${L.nearMontreal}</h2></header>${crossings(c, L.nearMontreal, c.bridges.filter((b) => !b.no))}</section>
   <div class="sheet">
     <section class="band before"><div class="wrap split"><div class="stay"><p class="pitch">${L.heroPitch}</p><h2 class="big rise">${F.smartTracking.rightBox.title}</h2><p class="lead rise">${L.predictionsLead}</p>
       <div class="defs rise" style="margin-top:clamp(36px,4vw,60px)"><div><b>${L.defShutTitle}</b><span>${L.defShutBody}</span></div><div><b>${L.defCloseTitle}</b><span>${L.defCloseBody}</span></div><div><b>${L.defShipTitle}</b><span>${L.defShipBody}</span></div></div></div>
       ${turningPhone(own("phone"), F.smartTracking.detailClosedAlt)}</div></section>
   </div>
   <section class="drive"><div class="shot" style="--at:60% 50%;--at-tall:53% 50%">${LIGHTS.map(
-    (l) => `<picture data-l="${l}"><source media="(max-width: 820px) and (orientation: portrait)" srcset="/shots/road-tall-${l}.avif"><img src="/shots/road-wide-${l}.avif" alt="" loading="lazy" decoding="async"></picture>`
+    (l) => `<picture data-l="${l}"${preview("road", l)}><source media="(max-width: 820px) and (orientation: portrait)" srcset="/shots/road-tall-${l}.avif"><img src="/shots/road-wide-${l}.avif" alt="" loading="lazy" decoding="async"></picture>`
   ).join("")}</div>${device(own("car"), 2600, 1300, F.smartTracking.carPlayMapAlt, { width: 4212, sizes: "(max-width: 820px) 182vw, max(100vw, 188vh)" })}<div class="say"><h2 class="big">${F.smartTracking.leftBox.title}</h2><p class="lead">${F.smartTracking.leftBox.description}</p></div></section>
   <div class="sheet after">
     <section class="band"><div class="wrap split"><h2 class="big rise">${L.reopensTitle}</h2><p class="lead rise">${L.reopensLead}</p></div>
       <div class="wrap"><div class="scene"><div class="shot">${LIGHTS.map(
-        (l) => `<picture data-l="${l}"><source media="(min-width: 821px)" srcset="/shots/scene-glendale-${l}-large.avif"><img src="/shots/scene-glendale-${l}.avif" alt="" loading="lazy" decoding="async"></picture>`
+        (l) => `<picture data-l="${l}"${preview("scene-glendale", l)}><source media="(min-width: 821px)" srcset="/shots/scene-glendale-${l}-large.avif"><img src="/shots/scene-glendale-${l}.avif" alt="" loading="lazy" decoding="async"></picture>`
       ).join("")}${LIGHTS.map(
         (l) =>
           `<video data-l="${l}" muted loop playsinline disablepictureinpicture preload="none" aria-hidden="true"><source media="(min-width: 821px)" src="/shots/scene-glendale-${l}-large.av1.mp4" type='video/mp4; codecs="av01.0.12M.08"'><source media="(min-width: 821px)" src="/shots/scene-glendale-${l}-large.hevc.mp4" type='video/mp4; codecs="hvc1"'><source src="/shots/scene-glendale-${l}.av1.mp4" type='video/mp4; codecs="av01.0.08M.08"'><source src="/shots/scene-glendale-${l}.hevc.mp4" type='video/mp4; codecs="hvc1"'></video>`

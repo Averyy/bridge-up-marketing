@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import en from "../../messages/en.json";
+import previews from "./previews.json";
 import { Locale, routing } from "@/i18n/routing";
 import { BRIDGE_CONTENT } from "@/content/bridges";
 import { REGION_META } from "@/content/regions";
@@ -183,13 +184,22 @@ export const questions = (f: Record<string, string>) => ({
     })),
 });
 
+export const preview = (name: string, light: string) => {
+  const tiny = (previews as Record<string, Record<string, Record<string, string>>>)[name]?.[light];
+  return tiny
+    ? ` style="${Object.entries(tiny)
+        .map(([shape, data]) => `--${shape}:url(data:image/webp;base64,${data})`)
+        .join(";")}"`
+    : "";
+};
+
 export const shot = (
   name: string,
   { tall = true, alt = "", style = "", attrs = "" }: { tall?: boolean; alt?: string; style?: string; attrs?: string } = {}
 ) =>
   `<div class="shot"${style ? ` style="${style}"` : ""}${attrs}>${LIGHTS.map(
     (l) =>
-      `<picture data-l="${l}">${
+      `<picture data-l="${l}"${preview(name, l)}>${
         tall ? `<source media="(max-width: 820px) and (orientation: portrait)" srcset="/shots/${name}-tall-${l}.avif">` : ""
       }<img src="/shots/${name}${tall ? "-wide" : ""}-${l}.avif" alt="${attr(alt)}" loading="lazy" decoding="async"></picture>`
   ).join("")}</div>`;

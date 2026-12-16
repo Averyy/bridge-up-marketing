@@ -26,6 +26,8 @@ export function BridgesMapContent() {
   const searchParams = useSearchParams();
   const [focusedRegion, setFocusedRegion] = useState<string | null>(null);
   const { regions, loading } = useData();
+  const [failed, setFailed] = useState(false);
+  const t = useTranslations("bridges");
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
@@ -82,11 +84,16 @@ export function BridgesMapContent() {
     <>
       {/* Full-screen Map - no padding, nav floats on top */}
       <div className="absolute inset-0">
-        <BridgeMap focusedRegion={focusedRegion} onRegionClear={handleRegionClear} />
+        <BridgeMap focusedRegion={focusedRegion} onRegionClear={handleRegionClear} onFail={setFailed} />
       </div>
+      {failed && (
+        <p data-map-failed role="status" className="nomap">
+          {t("mapFailed")}
+        </p>
+      )}
 
       {/* Mobile/Tablet: Region tags - horizontal scroll */}
-      <div className="absolute bottom-4 left-0 right-0 z-10 lg:hidden">
+      <div className={`absolute bottom-4 left-0 right-0 z-10 lg:hidden ${failed ? "hidden" : ""}`}>
         <div className="relative">
           {/* Left shadow indicator - height matches buttons (py-2.5 + text-sm + border = ~42px) */}
           <div

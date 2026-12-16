@@ -90,6 +90,10 @@ if (stamp && all('.row[data-bridge], .tile[data-bridge]').length) {
   const tick = () => { if (feed.state === 'loading') return; stamp.hidden = false; stamp.className = `stamp ${feed.state}`; stamp.classList.toggle('recorded', !!feed.recordedAt); put(stamp, feed.state === 'down' ? tr('statusUnavailable') : fresh()) }
   onFeed(tick); setInterval(tick, 30000)
 }
+if ('IntersectionObserver' in window) {
+  const soon = new IntersectionObserver((list) => { for (const e of list) if (e.isIntersecting) { e.target.loading = 'eager'; soon.unobserve(e.target) } }, { rootMargin: '200% 0px' })
+  for (const im of all('.shot img[loading=lazy]')) soon.observe(im)
+}
 for (const scenery of all('.shot')) {
   const films = all('video', scenery), calm = matchMedia('(prefers-reduced-motion: reduce)'); let seen = false
   if (!films.length) continue
