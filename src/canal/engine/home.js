@@ -24,6 +24,7 @@ import { FLIGHTS, itinerary, offLine } from './map.js'
 import { SAY, esc, clock, coming, icon, kindly, live, title, words, answer, works, ago, fresh, paint } from './words.js'
 import { href, intlLocale, t as tr, tenth } from './lang.js'
 import { detour, instead, opening } from './opening.js'
+import { reel } from './reel.js'
 
 const $ = (s) => document.querySelector(s) ?? document.createElement('div') // a bridge's own page has the stage but not the map's panels
 const body = document.body, film = $('#film'), stage = $('#stage'), canvas = $('#view'), q = new URLSearchParams(location.search)
@@ -179,6 +180,7 @@ function duskTick(dt) {
 let SW = 1, SH = 1, filmH = 1, sy = 0 // the stage, the film and how far down the page is, noted when they change and never asked for while drawing: that would make the browser lay the whole page out again
 addEventListener('scroll', () => { sy = scrollY }, { passive: true })
 function measure() { sy = scrollY; SW = stage.clientWidth || innerWidth; SH = stage.clientHeight || innerHeight; filmH = film.offsetHeight || 1 }
+const roll = reel({ film, stage, phone, solo, changed: measure })
 measure()
 const D = Math.PI / 180, ANGLE = 25, KEYS = ['u', 'x', 'y', 'az', 'el', 'sx', 'sy', 'dist', 'ox', 'oy', 'oz']
 const start = { u: 0, x: 0, y: 12, dist: 420, az: 219, el: 24, sx: 0.2, sy: 0 }
@@ -402,7 +404,7 @@ function along(p, out) {
   }
   return hold(p, out)
 }
-const progress = () => solo ? 0 : clamp(sy / Math.max(1, filmH - innerHeight), 0, 1)
+const progress = () => solo || !roll.long() ? 0 : clamp(sy / Math.max(1, filmH - innerHeight), 0, 1)
 let p = 0, pp = 0
 function fly(shot, seconds = 2.6) { // longer for a longer way, whether that is along the canal or down to it
   const from = { ...cam, az: cam.az + free.az, el: clamp(cam.el + free.el, 0.4, 82) }; free.az = free.el = 0
@@ -852,7 +854,7 @@ function explore(on, push = true) {
   const id = ++navigation
   if (push && on !== canalPage()) history.pushState({}, '', href(on ? '/canal' : '/') + location.search)
   document.title = on ? tr('canalTitle') : NAME
-  if (on) { scrollTo({ top: mapTop(), behavior: 'instant' }); tour.on = false; tour.done = true; if (!focus && !follow && !place_) target = whole() }
+  if (on) { roll.extend(); scrollTo({ top: mapTop(), behavior: 'instant' }); tour.on = false; tour.done = true; if (!focus && !follow && !place_) target = whole() }
   const swap = () => {
     if (id !== navigation) return
     exploring = on; body.classList.toggle('exploring', on)
@@ -979,12 +981,14 @@ function push() {
 }
 
 // ---------------------------------------------------------------- run
+let drawn = ''
+const shape = () => `${stage.clientWidth} ${stage.clientHeight} ${devicePixelRatio}`
 function resize() {
   measure(); forgetSizes(); resetPace()
   if (!ok) return showPoster()
   pace.best = ratio = finest(); pace.floor = ratio * (phone && matchMedia('(pointer: coarse)').matches ? 0.7 : 0.85)
   const w = SW, h = SH
-  renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); camera.aspect = w / h; heroCam.snap = true; track = story(byId[hero]); setTimeout(() => (heroCam.snap = false), 1200)
+  renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); drawn = shape(); camera.aspect = w / h; heroCam.snap = true; track = story(byId[hero]); setTimeout(() => (heroCam.snap = false), 1200)
   if (demo.twin) endDemo()
   if (focus || follow || place_ || exploring) { const s = follow && fleet.ships.get(follow); target = focus ? bridgeShot(byId[focus], tour.on) : s ? shipShot(s, tour.on) : place_ ? lockShot(FLIGHTS.find((f) => f.id === place_), tour.on) : cam.dist > 2600 ? whole() : target }
 }
@@ -996,7 +1000,7 @@ function watchDensity() {
   screen.addEventListener('change', () => { watchDensity(); displayChanged() }, { once: true })
 }
 watchDensity()
-addEventListener('resize', displayChanged)
+addEventListener('resize', () => { if (ok && shape() === drawn) measure(); else displayChanged() })
 document.addEventListener('visibilitychange', () => { if (!document.hidden) displayChanged() })
 addEventListener('pageshow', (e) => { if (e.persisted) displayChanged() })
 let settled = false, started = false, seen = true, last = performance.now()
@@ -1006,7 +1010,7 @@ const soon = (job, ms) => Promise.race([job, new Promise((r) => setTimeout(r, ms
 const poster = $('#poster')
 let melting = null
 function showPoster() {
-  if (!failed && (q.has('noposter') || (scrollY > 40 && !solo) || canalPage())) return
+  if (!failed && (q.has('noposter') || (scrollY > 40 && !solo && roll.long()) || canalPage())) return
   const src = `/posters/${byId[hero].slug}-${body.dataset.light}-${narrow() ? (solo ? 'tall' : 'phone') : 'wide'}.webp`
   if (melting?.getAttribute('src') === src && !failed) return
   melting?.remove(); melting = null
@@ -1023,6 +1027,8 @@ function fallback(error) {
   if (failed) return
   was = { hero, focus, ship: follow, place: place_, exploring, pose: exploring && !focus && !follow && !place_ ? Object.fromEntries(KEYS.map((k) => [k, k === 'az' ? cam.az + free.az : k === 'el' ? clamp(cam.el + free.el, 0.4, 82) : cam[k]])) : null, y: scrollY, light: dusk ? lightNow() : body.dataset.light, when: performance.now() }
   if (error) console.warn('Canal scene', error)
+  stats.failed?.(error?.message || String(error ?? 'no 3D'))
+  roll.hold()
   failed = true; ok = false; navigation++; wanted = exploring = tour.on = false
   const id = focus ?? (!lifted && Object.hasOwn(byId, restore?.focus) ? restore.focus : hero)
   focus = follow = place_ = null; endDemo()
@@ -1034,15 +1040,16 @@ function fallback(error) {
   link.href = href('/bridges/'); link.textContent = tr('openMap'); link.classList.remove('cue'); link.classList.add('line')
   if (!link.isConnected) $('.hero .more').append(link)
   setHero(id, false); redraw()
-  scrollTo({ top: 0, behavior: 'instant' })
   if (started) renderer.setAnimationLoop(null)?.catch(() => {})
 }
 const restore = history.state?.seaway
 if (restore) try { history.replaceState({ ...history.state, seaway: null }, '') } catch {}
 /** The graphics chip has let go. The drawing often trips over that a moment before it is announced, so a picture given up in the last few seconds counts too. */
-function lost() {
+function lost(info) {
   if (gone || (failed && performance.now() - was.when > 8000)) return
   gone = true; fallback()
+  stats.failed?.(`graphics lost: ${info?.reason ?? ''} ${info?.message ?? info?.type ?? ''}`)
+  if (q.has('fps') || (phone && !roll.atTop())) return
   const at = Date.now(), { when, ...place } = was, seaway = { ...place, at }
   // Only reload if the next document can tell that we already tried.
   let previous = restore?.at ?? 0
@@ -1053,7 +1060,11 @@ function lost() {
     if (history.state?.seaway?.at !== at) return
   } catch { return }
   try { sessionStorage.setItem('lostAt', String(at)) } catch {}
-  setTimeout(() => { if (history.state?.seaway?.at === at) location.reload() }, 600)
+  setTimeout(() => {
+    if (history.state?.seaway?.at !== at) return
+    if (phone && !roll.atTop()) return history.replaceState({ ...history.state, seaway: null }, '')
+    location.reload()
+  }, 600)
 }
 function deadline(job, ms) {
   let timer
@@ -1105,6 +1116,7 @@ async function begin() {
   await soon(renderer.backend.device?.queue.onSubmittedWorkDone() ?? 0, 9000)
   if (!ok) return
   body.classList.remove('loading'); lifted = performance.now(); manners.live = true; redraw()
+  roll.ready(); if (phone && !solo && !exploring && location.hash === '#map' && roll.long() && roll.atTop()) scrollTo({ top: mapTop(), behavior: 'instant' })
   if ((!phone || q.has('fine')) && finest() > 1.15 && !navigator.connection?.saveData) setTimeout(() => (window.requestIdleCallback ?? setTimeout)(() => ok && finerForest(renderer, resend).catch(() => {}), { timeout: 4000 }), 3500) // twigs four times as fine, for a sharp screen
   if (ok) setTimeout(() => stock().catch(fallback), 1500)
 }
@@ -1245,9 +1257,18 @@ function drawFrame(dt, now) {
 /** Open the page with ?fps to watch how smoothly it is drawing. */
 if (q.has('fps')) {
   const el = document.createElement('output'), seen_ = [], all = { n: 0, late: 0 }; el.className = 'meter'; body.append(el)
-  stats.reset = () => { seen_.length = all.n = all.late = 0; el.textContent = '' }
+  const notes = []
+  const note = (text) => { notes.push(text); el.textContent = notes.join(' / ') }
+  stats.failed = note
+  try {
+    const before = sessionStorage.getItem('open')
+    if (before) note(`page was closed by the browser at ${before}`)
+    setInterval(() => sessionStorage.setItem('open', `${Math.round(scrollY)} px, ${Math.round(performance.now() / 1000)} s, ${lifted ? '3D on' : '3D loading'}`), 500)
+    addEventListener('pagehide', () => sessionStorage.removeItem('open'))
+  } catch {}
+  stats.reset = () => { seen_.length = all.n = all.late = 0; if (!notes.length) el.textContent = '' }
   stats.tally = (gap) => { if (gap > 400) return; seen_.push(gap); all.n++; if (gap > pace.screen * pace.stride * 1.5) all.late++ }
-  setInterval(() => { if (!seen_.length) return; const g = seen_.splice(0), ms = g.reduce((a, b) => a + b, 0) / g.length; el.textContent = tr('frameStats', { count: Math.round(1000 / ms), slowest: Math.round(Math.max(...g)), late: all.late, total: all.n, detail: ratio.toFixed(2) }) }, 1000)
+  setInterval(() => { if (!seen_.length) return; const g = seen_.splice(0), ms = g.reduce((a, b) => a + b, 0) / g.length; el.textContent = [...notes, tr('frameStats', { count: Math.round(1000 / ms), slowest: Math.round(Math.max(...g)), late: all.late, total: all.n, detail: ratio.toFixed(2) })].join(' / ') }, 1000)
 }
 /** Take a clean picture of the scene, without grain, and send it to the receiver. Used to make posters and page photographs. */
 stats.snap = async (name) => { dust.value = 0; const blob = await new Promise((r) => (stats.shutter = r)); dust.value = 0.022; await fetch(`http://127.0.0.1:4174/?name=${name}`, { method: 'POST', body: blob }); return blob.size }

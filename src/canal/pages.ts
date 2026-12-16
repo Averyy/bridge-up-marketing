@@ -249,7 +249,7 @@ export function homePage(c: Ctx) {
   const warn = gl && gl.warn && gl.whi ? fill(L.pushClosingSoonIn, { lo: gl.wlo, hi: gl.whi }) : L.pushClosingSoon;
   const closed = gl ? fill(L.pushClosedOpensIn, { lo: gl.lo, hi: gl.hi }) : L.pushClosedOpensIn;
   return `<main id="main" class="front">
-  <div class="film" id="film">
+  <div class="film" id="film"><script>try{if(sessionStorage.getItem('reel')&&/reload|back/.test(performance.getEntriesByType('navigation')[0].type))document.getElementById('film').classList.add('long')}catch(e){}</script>
     <div class="stage" id="stage">
       ${still("glendale-ave", "phone")}
       <canvas id="view" aria-hidden="true"></canvas>
