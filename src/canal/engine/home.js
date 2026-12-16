@@ -25,6 +25,7 @@ import { SAY, esc, clock, coming, icon, kindly, live, title, words, answer, work
 import { href, intlLocale, t as tr, tenth } from './lang.js'
 import { detour, instead, opening } from './opening.js'
 import { reel } from './reel.js'
+import { avoidTransient } from './webkit.js'
 
 const $ = (s) => document.querySelector(s) ?? document.createElement('div') // a bridge's own page has the stage but not the map's panels
 const body = document.body, film = $('#film'), stage = $('#stage'), canvas = $('#view'), q = new URLSearchParams(location.search)
@@ -1050,7 +1051,7 @@ function lost(info) {
   gone = true; fallback()
   stats.failed?.(`graphics lost: ${info?.reason ?? ''} ${info?.message ?? info?.type ?? ''}`)
   if (q.has('fps') || (phone && !roll.atTop())) return
-  const at = Date.now(), { when, ...place } = was, seaway = { ...place, at }
+  const at = Date.now(), { when, ...place } = was, seaway = { ...place, at, gl: !!renderer?.backend?.isWebGPUBackend && !lifted }
   // Only reload if the next document can tell that we already tried.
   let previous = restore?.at ?? 0
   try { previous = Math.max(previous, Number(sessionStorage.getItem('lostAt')) || 0) } catch {}
@@ -1074,7 +1075,8 @@ function deadline(job, ms) {
 async function initScene() {
   if (!q.has('full') && (navigator.connection?.saveData || (navigator.deviceMemory ?? 8) <= 2)) return fallback()
   canvas.addEventListener('webglcontextlost', lost)
-  renderer = stats.renderer = new THREE.WebGPURenderer({ canvas, antialias: true, alpha: true, depth: false, stencil: false, forceWebGL: q.get('gl') === '2', trackTimestamp: q.has('prof') })
+  avoidTransient()
+  renderer = stats.renderer = new THREE.WebGPURenderer({ canvas, antialias: true, alpha: true, depth: false, stencil: false, forceWebGL: q.get('gl') === '2' || !!restore?.gl, trackTimestamp: q.has('prof') })
   renderer.onDeviceLost = lost
   const metadata = prepareFleet()
   await deadline(renderer.init(), 15000)
@@ -1268,7 +1270,7 @@ if (q.has('fps')) {
   } catch {}
   stats.reset = () => { seen_.length = all.n = all.late = 0; if (!notes.length) el.textContent = '' }
   stats.tally = (gap) => { if (gap > 400) return; seen_.push(gap); all.n++; if (gap > pace.screen * pace.stride * 1.5) all.late++ }
-  setInterval(() => { if (!seen_.length) return; const g = seen_.splice(0), ms = g.reduce((a, b) => a + b, 0) / g.length; el.textContent = [...notes, tr('frameStats', { count: Math.round(1000 / ms), slowest: Math.round(Math.max(...g)), late: all.late, total: all.n, detail: ratio.toFixed(2) })].join(' / ') }, 1000)
+  setInterval(() => { if (!seen_.length) return; const g = seen_.splice(0), ms = g.reduce((a, b) => a + b, 0) / g.length; el.textContent = [...notes, tr('frameStats', { count: Math.round(1000 / ms), slowest: Math.round(Math.max(...g)), late: all.late, total: all.n, detail: ratio.toFixed(2) }), renderer.backend.isWebGPUBackend ? 'WebGPU' : 'WebGL'].join(' / ') }, 1000)
 }
 /** Take a clean picture of the scene, without grain, and send it to the receiver. Used to make posters and page photographs. */
 stats.snap = async (name) => { dust.value = 0; const blob = await new Promise((r) => (stats.shutter = r)); dust.value = 0.022; await fetch(`http://127.0.0.1:4174/?name=${name}`, { method: 'POST', body: blob }); return blob.size }
