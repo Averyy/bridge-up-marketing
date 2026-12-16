@@ -5,6 +5,7 @@ import { onLight, startLight } from './light.js'
 import { column, profile } from './profile.js'
 import { answer, clock, fresh, icon, live, paint, words, works } from './words.js'
 import { intlLocale, t as tr } from './lang.js'
+import { turntable } from './turntable.js'
 
 const $ = (s, r = document) => r.querySelector(s), all = (s, r = document) => [...r.querySelectorAll(s)]
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -90,30 +91,7 @@ for (const scenery of all('.shot')) {
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; run() }, { rootMargin: '120px 0px' }).observe(scenery)
   onLight(run); calm.addEventListener('change', run)
 }
-for (const kit of all('.kit[data-turn]')) {
-  const n = +kit.dataset.turn, canvas = $('canvas', kit), g = canvas.getContext('2d'), calm = matchMedia('(prefers-reduced-motion: reduce)'), sets = {}
-  let set = null, drawn = -1, near = false, pending = false, queued = false
-  const lightOf = () => (document.body.dataset.light === 'night' ? 'night' : 'day')
-  const load = (l) => (sets[l] ??= Promise.all(Array.from({ length: n }, (_, i) => { const im = new Image(); im.src = `/shots/${kit.dataset.name}-turn/${l}/${String(i + 1).padStart(2, '0')}.avif`; return im.decode().then(() => im) })).catch(() => null))
-  const progress = () => { const r = kit.getBoundingClientRect(), from = innerHeight, to = (innerHeight - r.height) / 2; return Math.min(1, Math.max(0, (from - r.top) / Math.max(1, from - to))) }
-  const paint = () => {
-    queued = false; if (!set) return
-    const p = progress(); if (pending) { if (p > 0 && p < 1) return; pending = false; kit.classList.add('turning') }
-    const e = p * p * (3 - 2 * p), f = e * (n - 1), i = Math.min(n - 2, Math.floor(f)), t = f - i
-    kit.style.setProperty('--rise', `${((1 - e) * 60).toFixed(1)}px`)
-    const key = Math.round(f * 40); if (key === drawn) return; drawn = key
-    g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.clearRect(0, 0, canvas.width, canvas.height); g.globalAlpha = 1 - t; g.drawImage(set[i], 0, 0)
-    if (t > 0.004) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = t; g.drawImage(set[i + 1], 0, 0) }
-  }
-  const start = async () => {
-    if (calm.matches) { set = null; kit.classList.remove('turning'); return }
-    const l = lightOf(), frames = await load(l); if (!frames || l !== lightOf() || calm.matches) return
-    set = frames; drawn = -1; const p = progress(); pending = p > 0 && p < 1; if (!pending) kit.classList.add('turning'); paint()
-  }
-  new IntersectionObserver(([e]) => { near = e.isIntersecting; if (near) start() }, { rootMargin: '200% 0px' }).observe(kit)
-  addEventListener('scroll', () => { if (near && set && !queued) { queued = true; requestAnimationFrame(paint) } }, { passive: true })
-  onLight(() => { set = null; kit.classList.remove('turning'); if (near) start() }); calm.addEventListener('change', start)
-}
+for (const kit of all('.kit[data-turn]')) turntable(kit, onLight)
 function arrivals(stack) {
   const notes = [...stack.children], BEATS = [350, 1900, 3500], SPAN = 820, RESPONSE = 0.5, DAMPING = 0.78
   const spring = (t) => { const w = (2 * Math.PI) / RESPONSE, d = w * Math.sqrt(1 - DAMPING ** 2), s = (t * SPAN) / 1000; return 1 - Math.exp(-DAMPING * w * s) * (Math.cos(d * s) + ((DAMPING * w) / d) * Math.sin(d * s)) }

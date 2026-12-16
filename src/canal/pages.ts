@@ -13,6 +13,7 @@ import {
   closing,
   crumbs,
   device,
+  turningPhone,
   faq,
   fill,
   ids,
@@ -272,11 +273,11 @@ export function homePage(c: Ctx) {
   <div class="sheet">
     <section class="band before"><div class="wrap split"><div class="stay"><p class="pitch">${L.heroPitch}</p><h2 class="big rise">${F.smartTracking.rightBox.title}</h2><p class="lead rise">${L.predictionsLead}</p>
       <div class="defs rise" style="margin-top:clamp(36px,4vw,60px)"><div><b>${L.defShutTitle}</b><span>${L.defShutBody}</span></div><div><b>${L.defCloseTitle}</b><span>${L.defCloseBody}</span></div><div><b>${L.defShipTitle}</b><span>${L.defShipBody}</span></div></div></div>
-      ${device(own("phone"), 1200, 1800, F.smartTracking.detailClosedAlt, 39)}</div></section>
+      ${turningPhone(own("phone"), F.smartTracking.detailClosedAlt)}</div></section>
   </div>
   <section class="drive"><div class="shot" style="--at:60% 50%;--at-tall:53% 50%">${LIGHTS.map(
     (l) => `<picture data-l="${l}"><source media="(max-width: 820px) and (orientation: portrait)" srcset="/shots/road-tall-${l}.avif"><img src="/shots/road-wide-${l}.avif" alt="" loading="lazy" decoding="async"></picture>`
-  ).join("")}</div>${device(own("car"), 2600, 1300, F.smartTracking.carPlayMapAlt, 0, { width: 4212, sizes: "(max-width: 820px) 182vw, max(100vw, 188vh)" })}<div class="say"><h2 class="big">${F.smartTracking.leftBox.title}</h2><p class="lead">${F.smartTracking.leftBox.description}</p></div></section>
+  ).join("")}</div>${device(own("car"), 2600, 1300, F.smartTracking.carPlayMapAlt, { width: 4212, sizes: "(max-width: 820px) 182vw, max(100vw, 188vh)" })}<div class="say"><h2 class="big">${F.smartTracking.leftBox.title}</h2><p class="lead">${F.smartTracking.leftBox.description}</p></div></section>
   <div class="sheet after">
     <section class="band"><div class="wrap split"><h2 class="big rise">${L.reopensTitle}</h2><p class="lead rise">${L.reopensLead}</p></div>
       <div class="wrap"><div class="scene"><div class="shot">${LIGHTS.map(
@@ -290,7 +291,6 @@ export function homePage(c: Ctx) {
       2400,
       1200,
       L.familyAlt,
-      0,
       { width: 3840, sizes: "min(92vw, 1320px)" }
     )}
       <div class="three"><div class="rise"><b>${L.widgetsTitle}</b><p>${L.widgetsBody}</p></div><div class="rise"><b>${L.lockTitle}</b><p>${L.lockBody}</p></div><div class="rise"><b>${L.controlTitle}</b><p>${L.controlBody}</p></div></div></div></section>

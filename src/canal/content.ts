@@ -373,10 +373,15 @@ export const faq = (f: Record<string, string>) =>
     )
     .join("")}</div>`;
 
-export const device = (name: string, w: number, h: number, alt: string, turn = 0, large?: { width: number; sizes: string }) =>
-  `<div class="kit"${turn ? ` data-turn="${turn}" data-name="${name}"` : ""}>${["day", "night"]
+export const device = (name: string, w: number, h: number, alt: string, large?: { width: number; sizes: string }) =>
+  `<div class="kit">${["day", "night"]
     .map((l) => `<img data-d="${l}" src="/shots/${name}-${l}.avif"${large ? ` srcset="/shots/${name}-${l}.avif ${w}w, /shots/${name}-${l}-large.avif ${large.width}w" sizes="${large.sizes}"` : ""} width="${w}" height="${h}" alt="${attr(alt)}" loading="lazy" decoding="async">`)
-    .join("")}${turn ? `<canvas width="${w}" height="${h}" aria-hidden="true"></canvas>` : ""}</div>`;
+    .join("")}</div>`;
+
+export const turningPhone = (name: string, alt: string) =>
+  `<div class="kit" data-turn="${name}">${["day", "night"]
+    .map((l) => `<picture data-d="${l}"><source media="(max-width: 820px)" srcset="/shots/${name}-turn/${l}/19.avif"><img src="/shots/${name}-turn/${l}/27.avif" width="1200" height="1800" alt="${attr(alt)}" loading="lazy" decoding="async"></picture>`)
+    .join("")}</div>`;
 
 const PORTRAIT_LIGHTS = (b: CanalBridge, up: boolean) =>
   LIGHTS.map(
