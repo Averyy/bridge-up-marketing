@@ -59,3 +59,16 @@
 @media (max-width: 820px) { [data-bridge] :is(.more .actions, .acts.under) > :is(.solid, .line) { width: 100%; min-height: 50px; border-radius: 18px } }
 [data-tally] em { margin-left: 0 } [data-tally] :is(i, em):has(+ em) { margin-right: .5em }
 @media (max-width: 820px) { .opening.short .say:has([data-tally]) { padding-top: 110px } .stage-page { min-height: 652px } }
+main.info :is(.board-top, .say) h1 { font-size: clamp(34px, 3.7vw, 56px); line-height: 1.02; letter-spacing: -.04em; margin-left: -.03em; max-width: none }
+main.info .lead, main.info .say .lead { font-size: clamp(17px, 1.35vw, 20px); line-height: 1.5; letter-spacing: -.012em }
+main.info h2.big { font-size: clamp(24px, 2.3vw, 34px); line-height: 1.12; letter-spacing: -.03em }
+main.info .tally { font-size: clamp(18px, 1.45vw, 21px) }
+main.info .nums b { font-size: clamp(40px, 4.2vw, 64px) }
+main.info .opening.short { height: min(48svh, 520px); min-height: 360px }
+@media (max-width: 820px) {
+  main.info :is(.board-top, .say) h1 { font-size: clamp(30px, 8.6vw, 36px) }
+  main.info .lead, main.info .say .lead { font-size: 17px }
+  main.info h2.big { font-size: 24px }
+}
+@media (max-width: 820px) { main.info .listing > .lead { order: 5; margin: 40px 0 0 !important } }
+@media (min-width: 821px) { main.info .board-top { padding-bottom: clamp(24px, 2.8vw, 44px) } }

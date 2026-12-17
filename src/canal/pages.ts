@@ -53,7 +53,7 @@ export function streetMapDirectory(c: Ctx) {
 
 export function listPage(c: Ctx) {
   const { M, p } = c;
-  return `<main id="main"><div class="wrap listing">
+  return `<main id="main" class="info"><div class="wrap listing">
   <div class="board-top"><div><h1${tight(M.bridgeList.h1)}>${M.bridgeList.h1}</h1></div><p class="tally" data-tally="${ids(c.bridges)}"></p></div>
   <div class="split" style="margin-bottom:clamp(50px,6vw,100px)"><p class="lead" style="grid-column:1/-1;max-width:40em">${M.bridgeList.intro}</p></div>
   <div class="board"><div class="board-list">${boardList(c, REGION_PAGE_ORDER)}<p class="note"><a href="${p("/bridges/welland-canal")}">${M.bridgePages.canalHubLink}</a></p></div>${look(c, c.bridges)}</div>
@@ -65,9 +65,9 @@ export function regionPage(c: Ctx, r: string) {
   const R = REGION_META[r].display[c.locale];
   const list = inRegion(c, r);
   const h1 = fill(M.regionHub.h1Template, { region: R.name });
-  return `<main id="main"><div class="wrap">
+  return `<main id="main" class="info"><div class="wrap listing">
   <div class="board-top"><div>${crumbs(c)}<h1${R.name.length > 24 ? ' class="long"' : ""}>${h1}</h1></div><p class="tally" data-tally="${ids(list)}"></p></div>
-  <p class="lead" style="max-width:42em;margin-bottom:clamp(50px,6vw,100px)">${typo(c.locale, R.description)}</p>
+  <p class="lead" style="max-width:42em;margin-bottom:clamp(36px,4vw,64px)">${typo(c.locale, R.description)}</p>
   <div class="board"><div class="board-list"><section class="region">${list.map((b) => row(c, b)).join("")}</section><div class="acts"><a class="line" href="${p(`/bridges?region=${r}`)}">${M.bridgePages.viewOnMap}</a>${
     list[0]?.no ? `<a class="line" href="${p("/bridges/welland-canal")}">${M.bridgePages.canalHubLink}</a>` : ""
   }<a class="line" href="${REGION_META[r].seawayUrl}" target="_blank" rel="noopener">${M.bridgePages.officialStatus}</a></div><p class="note" style="margin-top:22px;max-width:46ch">${c.seaway(
@@ -82,7 +82,7 @@ export function canalPage(c: Ctx) {
   const W = welland(c);
   const cut = H.cascade1.indexOf(L.cascadeSplit);
   const [c1, c1b] = cut > 0 ? [H.cascade1.slice(0, cut).trim(), H.cascade1.slice(cut)] : [H.cascade1, ""];
-  return `<main id="main">
+  return `<main id="main" class="info">
 <section class="opening short">${shot("welland", { style: "--at:64% 62%;--at-tall:55% 50%" })}<div class="say">${crumbs(c)}<h1${tight(L.canalH1)}>${L.canalH1}</h1><p class="lead" data-tally="${ids(W)}"></p></div></section>
 <div class="sheet">
   <section class="band first"><div class="wrap"><div class="climb" tabindex="0" role="group" aria-label="${L.climbLabel}"><svg id="climb"></svg></div><ol class="course" id="line" aria-label="${L.courseLabel}"></ol>
@@ -125,7 +125,7 @@ export function bridgePage(c: Ctx, b: CanalBridge) {
   const tail = ` ${L.bridgeWord}`;
   const aka = b.alias ? ` <span class="aka">(${b.alias})</span>` : "";
   const h1html = h1.endsWith(tail)
-    ? h1.slice(0, -tail.length) + (b.alias ? `${aka}<br>${L.bridgeWord}` : b.name.length > 14 ? tail : `<br>${L.bridgeWord}`)
+    ? h1.slice(0, -tail.length) + (b.alias ? `${aka}<br>${L.bridgeWord}` : tail)
     : h1.replace(b.name, `${b.name}${aka}`);
   const where = b.no
     ? fill(L.wellandBridgeAt, { no: b.no, city: b.city })
@@ -153,7 +153,7 @@ export function bridgePage(c: Ctx, b: CanalBridge) {
     const pc = Math.round((v / sum) * 100);
     return `<div${v === top ? ' class="top"' : ""}><span>${labels[i]}</span><i style="--w:${pc ? ((v / sum) * 100).toFixed(1) : 0}%"></i><b>${pc}%</b></div>`;
   }).join("");
-  return `<main id="main">${open}
+  return `<main id="main" class="info">${open}
 <div class="sheet">
   <section class="band"><div class="wrap split"><div class="rise"><h2 class="big">${B.closuresHeading}</h2><p class="body">${B.closuresNote}</p></div><div class="rise"><ul class="planned" data-planned="${b.id}" hidden></ul><p class="lead sk" data-none data-empty="${attr(B.noClosures)}" data-off="${attr(B.closuresUnavailable)}">${B.noClosures}</p></div></div></section>
   <section class="band tight"><div class="wrap split"><h2 class="big rise">${fill(L.usuallyLast, { avg: b.avg })}</h2><div class="rise"><p class="lead">${fill(B.answer, {
@@ -169,7 +169,7 @@ export function bridgePage(c: Ctx, b: CanalBridge) {
     b.warn
       ? `<div class="rise"><b>${b.warn}<small>min</small></b><span>${B.statClosingSoon}${b.whi ? `, ${fill(B.minutesRange, { low: b.wlo, high: b.whi })}` : ""}</span></div>`
       : ""
-  }<div class="rise"><b style="font-size:clamp(38px,4.4vw,72px);line-height:1.5" data-changed="${b.id}" class="sk">10:00 a.m.</b><span>${B.statChanged}</span></div></div></div></section>
+  }<div class="rise"><b style="font-size:clamp(28px,2.8vw,42px);line-height:1.45" data-changed="${b.id}" class="sk">10:00 a.m.</b><span>${B.statChanged}</span></div></div></div></section>
   ${total ? `<section class="band tint"><div class="wrap split"><h2 class="big rise">${B.durationsHeading}</h2><div class="rise"><div class="bars">${bars}<div class="scale" aria-hidden="true"><span></span><i><u>0</u><u>50%</u><u>100%</u></i><b></b></div></div><p class="note" style="margin-top:26px">${fill(
     L.recordsNote,
     { n: b.n }

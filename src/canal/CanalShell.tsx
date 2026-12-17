@@ -14,7 +14,7 @@ interface Props {
   children?: React.ReactNode;
 }
 
-const EARLY = `window.__api={rest:${JSON.stringify(API_BASE_URL)},ws:${JSON.stringify(WS_URL)}};if(!/[?&]feed=recorded/.test(location.search)){var g=function(n){var o={cache:"no-store"};try{o.signal=AbortSignal.timeout(9000)}catch(e){}return fetch(${JSON.stringify(API_BASE_URL)}+"/"+n,o)};window.__early={t:Date.now(),bridges:g("bridges"),boats:g("boats")}}`;
+const EARLY = `window.__api={rest:${JSON.stringify(API_BASE_URL)},ws:${JSON.stringify(WS_URL)}};if(!/[?&]feed=recorded/.test(location.search)){var g=function(n){var o={cache:"no-store"};try{o.signal=AbortSignal.timeout(9000)}catch(e){}var p=fetch(${JSON.stringify(API_BASE_URL)}+"/"+n,o);p.catch(function(){});return p};window.__early={t:Date.now(),bridges:g("bridges"),boats:g("boats")}}`;
 
 export function CanalShell({ c, path, html, cls = "", bridge, stage = false, graph, children }: Props) {
   const boot = `${EARLY};${cls ? `document.body.classList.add(${cls
