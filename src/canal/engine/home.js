@@ -727,9 +727,10 @@ function drawOpening() {
 /** The main button on a bridge's own page: the way there, or, while it is closed, the way to the nearest one that is open. */
 const way = { x: null, was: null }
 function pointWay(b, l) {
-  const el = solo && document.querySelector('.more .solid'); if (!el) return
-  way.was ??= [el.href, el.textContent]; way.x = instead(b, l); const at = way.x && live(way.x.id)?.at; if (!at) way.x = null
-  el.href = at ? `https://www.google.com/maps/search/?api=1&query=${at.lat},${at.lng}` : way.was[0]; const say = at ? tr('directionsTo', { name: way.x.name }) : way.was[1]; if (el.textContent !== say) el.textContent = say
+  const els = solo ? [...document.querySelectorAll('.more .solid, .way .solid')] : []; if (!els.length) return
+  way.was ??= [els[0].href, els[0].textContent]; way.x = instead(b, l); const at = way.x && live(way.x.id)?.at; if (!at) way.x = null
+  const go = at ? `https://www.google.com/maps/search/?api=1&query=${at.lat},${at.lng}` : way.was[0], say = at ? tr('directionsTo', { name: way.x.name }) : way.was[1]
+  for (const el of els) { el.href = go; if (el.textContent !== say) el.textContent = say }
 }
 const CLOSE = `<button class="close" type="button" aria-label="${esc(tr('backWhole'))}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>`
 function shipActivity(s, vessel) {

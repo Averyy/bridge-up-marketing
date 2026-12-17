@@ -155,6 +155,7 @@ export function bridgePage(c: Ctx, b: CanalBridge) {
   }).join("");
   return `<main id="main" class="info">${open}
 <div class="sheet">
+  ${b.pic ? `<div class="wrap way">${actions}</div>` : ""}
   <section class="band"><div class="wrap split"><div class="rise"><h2 class="big">${B.closuresHeading}</h2><p class="body">${B.closuresNote}</p></div><div class="rise"><ul class="planned" data-planned="${b.id}" hidden></ul><p class="lead sk" data-none data-empty="${attr(B.noClosures)}" data-off="${attr(B.closuresUnavailable)}">${B.noClosures}</p></div></div></section>
   <section class="band tight"><div class="wrap split"><h2 class="big rise">${fill(L.usuallyLast, { avg: b.avg })}</h2><div class="rise"><p class="lead">${fill(B.answer, {
     date: today,
