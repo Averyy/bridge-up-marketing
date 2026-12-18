@@ -14,7 +14,7 @@ interface MetaInput {
 
 export function canalMeta({ locale, path, title, description, share = "home", home = false, englishOnly = false, index = true }: MetaInput): Metadata {
   const full = home ? title : `${title} | Bridge Up`;
-  const image = { url: `/share/${share}-2.jpg`, width: 1200, height: 630 };
+  const image = { url: `/share/${share}-3.jpg`, width: 1200, height: 630 };
   return {
     title: home ? { absolute: title } : title,
     description,

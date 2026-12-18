@@ -26,7 +26,7 @@ h1 { font: 600 clamp(50px, min(7.7vw, 14.6vh), 148px)/.93 var(--head); letter-sp
 
 /* ---- header */
 .bar { pointer-events: none; position: fixed; inset: 0 0 auto; z-index: 10; display: flex; align-items: center; gap: 30px; padding: 18px var(--side); view-transition-name: bar } .bar > * { pointer-events: auto }
-.brand { display: flex; align-items: center; gap: 10px; font: 600 18px/1 var(--head); letter-spacing: -.03em; text-decoration: none } .brand img { border-radius: 9px }
+.brand { display: flex; align-items: center; gap: 10px; font: 600 18px/1 var(--head); letter-spacing: -.03em; text-decoration: none }
 .bar nav { display: flex; gap: 4px } .bar nav a { padding: 9px 12px; border-radius: 9px; text-decoration: none; font-size: 15px; color: var(--ink); transition: color .2s, background-color .2s } .bar nav a:hover { color: var(--ink); background: color-mix(in srgb, var(--ink) 6%, transparent) } .bar nav a[aria-current] { background: color-mix(in srgb, var(--ink) 8%, transparent) }
 .tools { margin-left: auto; display: flex; gap: 10px; align-items: center }
 .bar .stamp { margin: 0 0 0 auto; display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--soft); white-space: nowrap } .bar .stamp[hidden] { display: none } .bar .stamp::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: currentColor } .bar .stamp.live:not(.recorded)::before { background: #30d158 } .bar .stamp.down::before { background: #b78a66 } .bar .stamp:not([hidden]) + .tools { margin-left: 0 }

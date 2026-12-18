@@ -263,7 +263,7 @@ export const header = (c: Ctx, pth: string) => {
     ["/about", M.nav.about],
     ["/support", M.footer.support],
   ];
-  const brand = `<a class="brand" href="${p("/")}"><img src="/icons/BridgeUp-Logo-120.webp" alt="" width="34" height="34"><span>Bridge Up</span></a>`;
+  const brand = `<a class="brand" href="${p("/")}"><img src="/icons/BridgeUp-Logo-2-120.webp" alt="" width="34" height="34"><span>Bridge Up</span></a>`;
   return `<a class="skip" href="#main">${L.skip}</a>
 <header class="bar">
   ${brand}
@@ -281,7 +281,7 @@ export const footer = (c: Ctx, pth: string) => {
   <p class="foot-line"><b>${L.footHeading}</b><span data-tally="${ids(W)}"><span class="sk">${L.checkingLive}</span></span></p>
   <svg class="foot-live" role="img" aria-label="${attr(L.footLiveLabel)}"></svg>
   <div class="foot-cols">
-    <div><a class="brand" href="${p("/")}"><img src="/icons/BridgeUp-Logo-120.webp" alt="" width="34" height="34"><span>Bridge Up</span></a><p>${M.footer.brandDescription}</p></div>
+    <div><a class="brand" href="${p("/")}"><img src="/icons/BridgeUp-Logo-2-120.webp" alt="" width="34" height="34"><span>Bridge Up</span></a><p>${M.footer.brandDescription}</p></div>
     <div><h2>${M.footer.product}</h2><ul><li><a href="${p("/bridges")}">${M.footer.map}</a></li><li><a href="${p("/bridges/list")}">${M.footer.bridges}</a></li><li><a href="${p("/bridges/welland-canal")}">${L.wellandCanal}</a></li><li><a href="${p("/pricing")}">${M.footer.pricing}</a></li><li><a href="${APP}">${M.footer.download}</a></li></ul></div>
     <div><h2>${M.footer.more}</h2><ul><li><a href="${p("/about")}">${M.footer.about}</a></li><li><a href="${p("/support")}">${M.footer.support}</a></li><li><a href="${COFFEE}">${M.footer.buyMeCoffee}</a></li></ul></div>
     <div><h2>${M.footer.legal}</h2><ul><li><a href="${p("/privacy")}">${M.footer.privacyPolicy}</a></li><li><a href="${p("/terms")}">${M.footer.termsOfService}</a></li></ul>${languages(c, pth)}</div>

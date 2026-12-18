@@ -13,6 +13,9 @@ const layouts = {
   '2400x1200': [234,695,235.5,727.5,26,-2.5,.55],
 }
 
+const iconDir = '/Users/avery/Code/bridge-up-app/design/app-icon-2026-12/exports/'
+const bridgeUp = {light:'icon-1024.png', dark:'icon-dark-1024.png'}
+
 function appIcon(app) {
   const file = readFileSync('/System/Applications/'+app+'.app/Contents/Resources/AppIcon.icns')
   for (let i=8; i<file.length; i+=file.readUInt32BE(i+4)) {
@@ -21,12 +24,15 @@ function appIcon(app) {
   throw Error('Missing 256 px icon for '+app)
 }
 
-export async function replaceSidebar({data,info},[mx,my,sx,sy,size,angle,blur]) {
+const bridgeUpIcon = (look) => sharp(iconDir+bridgeUp[look]).resize(206)
+  .extend({top:25,bottom:25,left:25,right:25,background:'#00000000'}).png().toBuffer()
+
+export async function replaceSidebar({data,info},[mx,my,sx,sy,size,angle,blur],apps) {
   const stride = info.channels
   const width = Math.round(size*256/206)
-  for (const [app,cx,cy] of [['Maps',mx,my],['Music',sx,sy]]) {
+  for (const [source,cx,cy] of apps) {
     const left = Math.round(cx-width/2), top = Math.round(cy-width/2)
-    const rotated = await sharp(appIcon(app)).rotate(angle,{background:'#00000000'})
+    const rotated = await sharp(source).rotate(angle,{background:'#00000000'})
       .extend({top:20,bottom:20,left:20,right:20,background:'#00000000'}).png().toBuffer({resolveWithObject:true})
     const origin = (center,start) => Math.round((rotated.info.width-256)/2+(start+width/2-center)*256/width)
     const image = sharp(rotated.data).extract({left:origin(cx,left),top:origin(cy,top),width:256,height:256}).resize(width)
@@ -50,12 +56,12 @@ export async function replaceSidebar({data,info},[mx,my,sx,sy,size,angle,blur]) 
   }
 }
 
-async function prepare(file, renderWidth) {
+async function prepare(file, renderWidth, look) {
   const pixels = await sharp(file,{ignoreIcc:true}).raw().toBuffer({resolveWithObject:true})
   const {width,height,channels} = pixels.info
   const layout = layouts[width+'x'+height]
   if (!layout || (renderWidth && width!==renderWidth)) throw Error('Unexpected CarPlay dimensions in '+file)
-  const [,,cx,cy,size] = layout
+  const [mx,my,cx,cy,size] = layout
   let green=0, white=0
   const radius=Math.floor(size*.4)
   for(let y=-radius;y<radius;y++) for(let x=-radius;x<radius;x++) {
@@ -63,9 +69,11 @@ async function prepare(file, renderWidth) {
     if(pixels.data[i+1]-pixels.data[i]>80) green++
     if(pixels.data[i]>180 && pixels.data[i+1]>180 && pixels.data[i+2]>180) white++
   }
-  if (green>radius*radius) await replaceSidebar(pixels,layout)
-  else if (white>radius*radius) return
-  else throw Error('Check CarPlay sidebar in '+file)
+  const apps = []
+  if (green>radius*radius) apps.push([appIcon('Maps'),mx,my],[appIcon('Music'),cx,cy])
+  else if (white<=radius*radius) throw Error('Check CarPlay sidebar in '+file)
+  apps.push([await bridgeUpIcon(look),2*cx-mx,2*cy-my])
+  await replaceSidebar(pixels,layout,apps)
   return sharp(pixels.data,{raw:pixels.info})
 }
 
@@ -74,11 +82,11 @@ async function shots() {
   for (const locale of ['en','fr','es']) for (const light of ['day','night']) {
     const tag = locale==='en' ? '' : '-'+locale
     const sources = [
-      ['car',out+'car-'+light+tag+'.png',4212,2600,70,76],
-      ['family2',out+'v2-family-'+light+'-'+locale+'-car.png',3840,2400,63,70],
+      ['car2',out+'car-'+light+tag+'.png',4212,2600,70,76],
+      ['family3',out+'v2-family-'+light+'-'+locale+'-car.png',3840,2400,63,70],
     ]
     for (const [name,file,renderWidth,width,small,large] of sources) {
-      const render = await prepare(file,renderWidth) ?? sharp(file,{ignoreIcc:true})
+      const render = await prepare(file,renderWidth,light==='night' ? 'dark' : 'light')
       for (const [suffix,quality] of [['',small],['-large',large]]) {
         const output = 'public/shots/'+name+tag+'-'+light+suffix+'.avif'
         const image = render.clone()
@@ -92,10 +100,10 @@ async function shots() {
 }
 
 if (resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
+  const dark = process.argv[2]==='--dark'
   if (process.argv[2]==='--shots') await shots()
-  else for (const file of process.argv.slice(2)) {
-    const image = await prepare(file)
-    if (!image) continue
+  else for (const file of process.argv.slice(dark ? 3 : 2)) {
+    const image = await prepare(file,0,dark ? 'dark' : 'light')
     const input = readFileSync(file)
     const output = await image.png({adaptiveFiltering:true,compressionLevel:9}).toBuffer()
     if (!input.subarray(0,33).equals(output.subarray(0,33))) throw Error('Unexpected PNG layout in '+file)

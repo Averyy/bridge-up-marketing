@@ -212,7 +212,7 @@ export function aboutPage(c: Ctx) {
 <div class="sheet">
   <section class="band story"><div class="wrap"><div class="seat rise"><div class="shot" style="--at:50% 100%;--at-tall:50% 100%">${LIGHTS.map(
     (l) => `<picture data-l="${l}"><img src="/shots/road-tall-${l}.avif" alt="" loading="lazy" decoding="async"></picture>`
-  ).join("")}</div>${device(c.locale === "en" ? "car" : `car-${c.locale}`, 2600, 1300, M.features.smartTracking.carPlayMapAlt)}</div><div class="tale"><p class="rise">${S.paragraph2}</p><p class="rise strong">${S.paragraph3}</p><p class="rise">${S.paragraph4} <a href="mailto:support@bridgeup.app">${S.email}</a> ${S.or} <a href="https://www.linkedin.com/in/avery-levitt/" target="_blank" rel="noopener">${S.linkedin}</a>${S.paragraph4End} <a href="${COFFEE}" target="_blank" rel="noopener">${S.buyMeCoffee}</a>.</p></div></div></section>
+  ).join("")}</div>${device(c.locale === "en" ? "car2" : `car2-${c.locale}`, 2600, 1300, M.features.smartTracking.carPlayMapAlt)}</div><div class="tale"><p class="rise">${S.paragraph2}</p><p class="rise strong">${S.paragraph3}</p><p class="rise">${S.paragraph4} <a href="mailto:support@bridgeup.app">${S.email}</a> ${S.or} <a href="https://www.linkedin.com/in/avery-levitt/" target="_blank" rel="noopener">${S.linkedin}</a>${S.paragraph4End} <a href="${COFFEE}" target="_blank" rel="noopener">${S.buyMeCoffee}</a>.</p></div></div></section>
   <section class="band tint"><div class="wrap"><div class="nums"><div class="rise"><b>15</b><span>${A.stats.bridgesMonitored}</span></div><div class="rise"><b>5</b><span>${A.stats.regionsCovered}</span></div><div class="rise"><b>300</b><span>${A.stats.closuresAnalyzed}</span></div><div class="rise"><b>95<small>%</small></b><span>${A.stats.predictionConfidence}</span></div></div></div></section>
 </div>${closing(c)}</main>`;
 }
@@ -235,7 +235,7 @@ export function notFoundPage(c: Ctx) {
 }
 
 const note = (t: string, w: string) =>
-  `<div class="push"><img src="/icons/BridgeUp-Logo-120.webp" alt="" width="40" height="40"><div><b>Glendale Ave.</b><p>${t}</p></div><time>${w}</time></div>`;
+  `<div class="push"><img src="/icons/BridgeUp-Logo-2-120.webp" alt="" width="40" height="40"><div><b>Glendale Ave.</b><p>${t}</p></div><time>${w}</time></div>`;
 
 const crossings = (c: Ctx, title: string, list: Ctx["bridges"]) =>
   `<nav aria-label="${attr(title)}">${list
@@ -291,7 +291,7 @@ export function homePage(c: Ctx) {
   </div>
   <section class="drive"><div class="shot" style="--at:60% 50%;--at-tall:53% 50%">${LIGHTS.map(
     (l) => `<picture data-l="${l}"${preview("road", l)}><source media="(max-width: 820px) and (orientation: portrait)" srcset="/shots/road-tall-${l}.avif"><img src="/shots/road-wide-${l}.avif" alt="" loading="lazy" decoding="async"></picture>`
-  ).join("")}</div>${device(own("car"), 2600, 1300, F.smartTracking.carPlayMapAlt, { width: 4212, sizes: "(max-width: 820px) 182vw, max(100vw, 188vh)" })}<div class="say"><h2 class="big">${F.smartTracking.leftBox.title}</h2><p class="lead">${F.smartTracking.leftBox.description}</p></div></section>
+  ).join("")}</div>${device(own("car2"), 2600, 1300, F.smartTracking.carPlayMapAlt, { width: 4212, sizes: "(max-width: 820px) 182vw, max(100vw, 188vh)" })}<div class="say"><h2 class="big">${F.smartTracking.leftBox.title}</h2><p class="lead">${F.smartTracking.leftBox.description}</p></div></section>
   <div class="sheet after">
     <section class="band"><div class="wrap split"><h2 class="big rise">${L.reopensTitle}</h2><p class="lead rise">${L.reopensLead}</p></div>
       <div class="wrap"><div class="scene"><div class="shot">${LIGHTS.map(
@@ -301,7 +301,7 @@ export function homePage(c: Ctx) {
           `<video data-l="${l}" muted loop playsinline disablepictureinpicture preload="none" aria-hidden="true"><source media="(min-width: 821px)" src="/shots/scene-glendale-${l}-large.av1.mp4" type='video/mp4; codecs="av01.0.12M.08"'><source media="(min-width: 821px)" src="/shots/scene-glendale-${l}-large.hevc.mp4" type='video/mp4; codecs="hvc1"'><source src="/shots/scene-glendale-${l}.av1.mp4" type='video/mp4; codecs="av01.0.08M.08"'><source src="/shots/scene-glendale-${l}.hevc.mp4" type='video/mp4; codecs="hvc1"'></video>`
       ).join("")}</div><div class="pushes">${note(warn, at(13, 2))}${note(closed, at(13, 24))}${note(L.pushOpen, at(13, 37))}</div><p class="eg">${L.exampleAlerts}</p></div></div></section>
     <section class="band tint"><div class="wrap"><div class="split"><h2 class="big rise">${F.builtForDrivers.heading}</h2><p class="lead rise">${F.builtForDrivers.description}</p></div>${device(
-      own("family2"),
+      own("family3"),
       2400,
       1200,
       L.familyAlt,
