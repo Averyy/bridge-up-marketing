@@ -111,5 +111,5 @@ export function turntable(kit, onLight, quiet) {
   addEventListener('scroll', () => { if (!begun) start(); go() }, { passive: true }); addEventListener('resize', () => { if (rides) { if (frames.length && kit.clientWidth !== fitted) draw(); return } if (near && frames.length) draw(); go() })
   const again = () => { if (near || begun) load() }
   onLight(again); calm.addEventListener('change', again); narrow.addEventListener('change', again)
-  quiet.then(() => setTimeout(() => { free = true; if (near || narrow.matches) load() }, 900))
+  quiet.then(() => { free = true; if (near || narrow.matches) load() })
 }

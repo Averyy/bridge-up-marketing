@@ -5,6 +5,7 @@ import { detour, instead, opening } from './opening.js'
 import { t as tr, tenth } from './lang.js'
 import { workAhead } from './ahead.js'
 import { onLight } from './light.js'
+import { stillOf } from './stills.js'
 
 const body = document.body, card = document.getElementById('answer'), pick = document.getElementById('pick')
 const RANK = { closed: 5, closing: 5, opening: 4, closingSoon: 3, open: 1, construction: 0, unknown: 0 }
@@ -53,8 +54,7 @@ const poster = document.getElementById('poster'), calm = matchMedia('(prefers-re
 let shown = null
 function picture(b) {
   if (!poster) return
-  const st = live(b.id)?.status, up = ['closed', 'closing', 'opening'].includes(st) ? 'up' : 'down', narrow = innerWidth < 821, key = `${up}-${body.dataset.light}-${narrow ? 'tall' : 'wide'}`
-  const set = (narrow ? [780, 1170, 1290] : [1512, 2268, 3024, 3840]).map((x) => `/stills/${b.slug}-${key}-${x}-2.avif ${x}w`).join(', ')
+  const { key, set } = stillOf(b)
   if (!poster.dataset.key) { poster.dataset.key = shown = key; poster.srcset = set; return }
   if (key === (shown ?? poster.dataset.key)) { shown = key; return }
   shown = key

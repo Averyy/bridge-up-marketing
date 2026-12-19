@@ -27,6 +27,7 @@ import {
   shot,
   supportFaq,
   still,
+  backdrop,
   pictured,
   tile,
   typo,
@@ -147,7 +148,7 @@ export function bridgePage(c: Ctx, b: CanalBridge) {
         .map((s) => `<div class="also"><img class="sk" src="/icons/status.unknown-light.svg" alt=""><span><b>${s.label}</b> ${bar(L.skSpan)}</span></div>`)
         .join("")}<div class="facts">${b.spans ? "" : bar(L.skSince)}${bar(L.skConstruction)}<span>${fill(L.closuresAverage, { avg: b.avg })}</span></div>${foot}`;
   const open = b.pic
-    ? `<section class="stage-page"><div class="film" id="film"><div class="stage" id="stage">${pictured(b.slug, b.id)}<canvas id="view" aria-hidden="true"></canvas><div id="labels" aria-hidden="true"></div><section class="hero" id="hero"><div class="say">${head}<p class="pitch">${pitch}</p></div><div class="now" id="now"><div class="answer" id="answer" aria-live="polite">${checking}</div></div><div class="more"><div class="actions">${actions}</div></div></section></div></div></section>`
+    ? `<section class="stage-page"><div class="film" id="film"><div class="stage" id="stage"${backdrop(`still ${b.slug}`)}>${pictured(b.slug, b.id)}<canvas id="view" aria-hidden="true"></canvas><div id="labels" aria-hidden="true"></div><section class="hero" id="hero"><div class="say">${head}<p class="pitch">${pitch}</p></div><div class="now" id="now"><div class="answer" id="answer" aria-live="polite">${checking}</div></div><div class="more"><div class="actions">${actions}</div></div></section></div></div></section>`
     : `<section class="opening charted${b.name.length > 14 ? " long" : ""}">${chart(c, b, true)}<div class="say">${head}<p class="lead">${pitch}</p></div><div class="now under"><div class="answer" data-answer="${b.id}" data-name="${b.name}" data-avg="${fill(
         L.closuresAverage,
         { avg: b.avg }
@@ -267,7 +268,7 @@ export function homePage(c: Ctx) {
   const closed = gl ? fill(L.pushClosedOpensIn, { lo: gl.lo, hi: gl.hi }) : L.pushClosedOpensIn;
   return `<main id="main" class="front">
   <div class="film" id="film"><script>if(matchMedia('(max-width: 820px), (max-height: 520px) and (pointer: coarse)').matches&&!/\\/canal\\/?$/.test(location.pathname))document.body.classList.add('mapless');else try{if(sessionStorage.getItem('reel')&&/reload|back/.test(performance.getEntriesByType('navigation')[0].type))document.getElementById('film').classList.add('long')}catch(e){}</script>
-    <div class="stage" id="stage">
+    <div class="stage" id="stage"${backdrop("poster glendale-ave")}>
       ${still("glendale-ave", "phone", Object.fromEntries(welland(c).map((b) => [b.id, b.slug])))}
       <canvas id="view" aria-hidden="true"></canvas>
       <p class="caption one">${L.captionOne}</p>

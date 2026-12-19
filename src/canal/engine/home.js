@@ -734,8 +734,8 @@ async function relocate(id) {
   if (moving !== job || !ok) return
   poster.src = still_.src; await poster.decode().catch(() => {})
   if (moving !== job || !ok) return
-  body.classList.add('moving')
-  await new Promise((r) => setTimeout(r, still ? 0 : 400))
+  body.classList.add('moving'); body.classList.remove('unveiled')
+  await faded()
   if (moving !== job || !ok) return
   await quietly(async () => {
     const win = reachOf(id), next = await buildLand(scene, { light: phone, breathe, window: win })
@@ -747,7 +747,7 @@ async function relocate(id) {
     await arrive()
   }).catch(() => {})
   if (moving !== job) return
-  heroCam.snap = false; moving = null; body.classList.remove('moving'); redraw()
+  heroCam.snap = false; moving = null; body.classList.remove('moving'); redraw(); coverStill()
 }
 const set = (el, html) => { if (el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html } }
 const shipLine = (c, bold = false) => {
@@ -1103,7 +1103,7 @@ function fallback(error) {
   failed = true; ok = false; navigation++; wanted = exploring = tour.on = false
   const id = focus ?? (!lifted && Object.hasOwn(byId, restore?.focus) ? restore.focus : hero)
   focus = follow = place_ = null; endDemo()
-  moving = null; body.classList.remove('loading', 'moving', 'at-map', 'past', 'focused', 'exploring', 'touring', 'chosen', 'ship-near')
+  moving = null; body.classList.remove('loading', 'moving', 'unveiled', 'at-map', 'past', 'focused', 'exploring', 'touring', 'chosen', 'ship-near')
   body.classList.add('nogl'); labels.hidden = true
   if (dusk) { body.dataset.light = lightNow(); dusk = null }
   for (const el of tellers) el.style.removeProperty('--pp')
@@ -1206,11 +1206,13 @@ async function begin() {
     if (ok) setTimeout(() => stock().catch(fallback), 1500)
   })
 }
+const faded = () => Promise.allSettled($('#view').getAnimations().map((a) => a.finished))
+async function coverStill() { await faded(); if (ok && !body.matches('.loading, .moving')) body.classList.add('unveiled') }
 function unveil(early = false) {
   if (!ok) return
   veiled = false; eager(false); goLive(); removeEventListener('scroll', unveilEarly)
   if (early) body.classList.add('swift')
-  body.classList.remove('loading'); redraw()
+  body.classList.remove('loading'); redraw(); coverStill()
 }
 const unveilEarly = () => { if (veiled && scrollY > 4) unveil(true) }
 function mainParts() {

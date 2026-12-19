@@ -201,6 +201,13 @@ export const preview = (name: string, light: string) => {
     : "";
 };
 
+export const backdrop = (name: string) => {
+  const tiny = (previews as Record<string, Record<string, Record<string, string>>>)[name];
+  return tiny
+    ? ` style="${LIGHTS.flatMap((l) => Object.entries(tiny[l]).map(([shape, data]) => `--${l}-${shape}:url(data:image/webp;base64,${data})`)).join(";")}"`
+    : "";
+};
+
 export const shot = (
   name: string,
   { tall = true, alt = "", style = "", attrs = "" }: { tall?: boolean; alt?: string; style?: string; attrs?: string } = {}
@@ -380,10 +387,10 @@ export const crumbs = (c: Ctx, ...more: [string, string][]) =>
     .join('<span aria-hidden="true">/</span>')}</nav>`;
 
 export const pictured = (slug: string, id: string) =>
-  `<img id="poster" alt="" aria-hidden="true" fetchpriority="high" decoding="async" sizes="100vw"><script>(function(p){if(/[?&]stage(&|=|$)/.test(location.search)){document.body.classList.replace('pictured','loading');return}var n=innerWidth<821,w=n?[780,1170,1290]:[1512,2268,3024,3840],e=window.__early,c;function set(s){var k=s+'-'+document.body.dataset.light+'-'+(n?'tall':'wide');p.dataset.key=k;p.srcset=w.map(function(x){return '/stills/${slug}-'+k+'-'+x+'-2.avif '+x+'w'}).join(', ')}function go(s){if(!p.dataset.key)set(s)}p.onload=function(){p.classList.add('up')};if(e&&e.bridges){c=e.bridges.then(function(r){r.clone().json().then(function(d){var l=d&&d.bridges&&d.bridges[${JSON.stringify(id)}];l=l&&l.live;go(l&&l.last_updated&&/^(Closed|Closing|Opening)$/.test(l.status)?'up':'down')},function(){go('down')});return r});c.catch(function(){go('down')});e.bridges=c;setTimeout(function(){go('down')},700)}else go('down')})(document.getElementById('poster'))</script>`;
+  `<img id="poster" alt="" aria-hidden="true" fetchpriority="high" decoding="async" sizes="100vw"><script>(function(p){if(/[?&]stage(&|=|$)/.test(location.search)){document.body.classList.replace('pictured','loading');return}var n=innerWidth<821,w=n?[780,1170,1290]:[1512,2268,3024,3840],e=window.__early,up='',c;try{up=','+sessionStorage.getItem('raised')+','}catch(x){}function set(s){var k=s+'-'+document.body.dataset.light+'-'+(n?'tall':'wide');if(p.dataset.key===k)return;p.dataset.key=k;p.srcset=w.map(function(x){return '/stills/${slug}-'+k+'-'+x+'-2.avif '+x+'w'}).join(', ')}p.onload=function(){if(!performance.getEntriesByType('paint').length)p.style.transition='none';p.classList.add('up')};set(up.indexOf(',${id},')<0?'down':'up');if(e&&e.bridges){c=e.bridges.then(function(r){r.clone().json().then(function(d){var l=d&&d.bridges&&d.bridges[${JSON.stringify(id)}];l=l&&l.live;if(l&&l.last_updated&&!p.classList.contains('up'))set(/^(Closed|Closing|Opening)$/.test(l.status)?'up':'down')},function(){});return r});c.catch(function(){});e.bridges=c}})(document.getElementById('poster'))</script>`;
 
 export const still = (slug: string, tall = "tall", saved: Record<string, string> = {}) =>
-  `<img id="poster" alt="" aria-hidden="true" fetchpriority="high" decoding="async"><script>(function(p,m){var s=null;try{s=m[localStorage.getItem('bridge')]}catch(e){}if(!/\\?.*noposter/.test(location.href)&&scrollY<40){p.onload=function(){p.classList.add('up')};p.src='/posters/'+(s||'${slug}')+'-'+document.body.dataset.light+'-'+(innerWidth<821?'${tall}':'wide')+'.webp'}})(document.getElementById('poster'),${JSON.stringify(saved)})</script>`;
+  `<img id="poster" alt="" aria-hidden="true" fetchpriority="high" decoding="async"><script>(function(p,m){var s=null;try{s=m[localStorage.getItem('bridge')]}catch(e){}if(s&&s!=='${slug}')p.parentNode.removeAttribute('style');if(!/\\?.*noposter/.test(location.href)&&scrollY<40){p.onload=function(){p.classList.add('up')};p.src='/posters/'+(s||'${slug}')+'-'+document.body.dataset.light+'-'+(innerWidth<821?'${tall}':'wide')+'.webp'}})(document.getElementById('poster'),${JSON.stringify(saved)})</script>`;
 
 const CHARTS = path.join(process.cwd(), "src/canal/charts");
 

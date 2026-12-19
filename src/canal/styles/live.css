@@ -102,3 +102,12 @@ main.info .opening.short { height: min(48svh, 520px); min-height: 360px }
   }
 }
 @media (hover: none) { .solid:hover, .line:hover, .beta-go:hover { transform: none } }
+body:is(.pictured, .loading) .stage { background: var(--day-wide) 72.2% 50% / cover no-repeat }
+body[data-light=golden]:is(.pictured, .loading) .stage { background-image: var(--golden-wide) }
+body[data-light=night]:is(.pictured, .loading) .stage { background-image: var(--night-wide) }
+@media (max-width: 820px) {
+  body:is(.pictured, .loading) .stage { background-image: var(--day-tall); background-position: 50% 50% }
+  body[data-light=golden]:is(.pictured, .loading) .stage { background-image: var(--golden-tall) }
+  body[data-light=night]:is(.pictured, .loading) .stage { background-image: var(--night-tall) }
+  body.loading main.front .stage { background-position: 50% calc(50% - 93px + 23.25vw) }
+}

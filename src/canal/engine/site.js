@@ -1,11 +1,12 @@
 // What every supporting page does: the light, live state, the canal at the foot of the page, and a few small movements.
-import { uToS, U_END } from './canal.js'
+import { BRIDGES, uToS, U_END } from './canal.js'
 import { feed, onFeed, startFeed, inRecording } from './feed.js'
 import { onLight, startLight } from './light.js'
 import { column, profile } from './profile.js'
 import { answer, clock, fresh, icon, inLines, live, paint, words, works } from './words.js'
 import { intlLocale, t as tr } from './lang.js'
 import { turntable } from './turntable.js'
+import { raised, stillOf } from './stills.js'
 
 const $ = (s, r = document) => r.querySelector(s), all = (s, r = document) => [...r.querySelectorAll(s)]
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -96,7 +97,7 @@ if ('IntersectionObserver' in window) {
 }
 const quiet = new Promise((done) => {
   const idle = () => (window.requestIdleCallback ?? setTimeout)(() => done(), { timeout: 3000 })
-  const lifted = () => !document.body.classList.contains('loading')
+  const lifted = () => !document.body.matches('.loading, .has-stage:not(.pictured, .nogl, .unveiled)')
   const ready = () => { if (lifted()) return idle(); const watch = new MutationObserver(() => { if (lifted()) { watch.disconnect(); idle() } }); watch.observe(document.body, { attributes: true, attributeFilter: ['class'] }) }
   if (document.readyState === 'complete') ready(); else addEventListener('load', ready, { once: true })
 })
@@ -125,6 +126,23 @@ for (const scenery of all('.shot')) {
   onLight(run); calm.addEventListener('change', run)
 }
 for (const kit of all('.kit[data-turn]')) turntable(kit, onLight, quiet)
+onFeed(() => { if (feed.state === 'live' && !feed.recordedAt) try { sessionStorage.setItem('raised', BRIDGES.filter((b) => raised(b.id)).map((b) => b.id).join()) } catch {} })
+const fetched = new Map(), nameOf = (b) => `${b.slug} ${stillOf(b).key}`, frugal = () => navigator.connection?.saveData || /2g/.test(navigator.connection?.effectiveType ?? '')
+const fetchStill = (b, fetchPriority) => {
+  const name = nameOf(b)
+  if (!fetched.has(name)) fetched.set(name, new Promise((done) => { Object.assign(new Image(), { fetchPriority, onload: done, onerror: done, sizes: '100vw', srcset: stillOf(b).set }) }))
+  return fetched.get(name)
+}
+let stocking = !$('main a[href*="/bridges/"]') || frugal(), hover = 0
+async function stockStills() {
+  if (stocking) return
+  stocking = true
+  for (let b; (b = BRIDGES.find((x) => !fetched.has(nameOf(x)))); ) await fetchStill(b, 'low')
+  stocking = false
+}
+quiet.then(() => { stockStills(); onLight(stockStills); onFeed(stockStills) })
+addEventListener('pointerover', (e) => { const a = e.target.closest?.('a[href*="/bridges/"]'), b = a && BRIDGES.find((x) => a.pathname.endsWith(`/${x.slug}`)); clearTimeout(hover); if (b && !frugal()) hover = setTimeout(fetchStill, 60, b, 'high') }, { passive: true })
+addEventListener('pointercancel', () => clearTimeout(hover), { passive: true })
 function arrivals(stack) {
   const notes = [...stack.children], BEATS = [350, 1900, 3500], SPAN = 820, RESPONSE = 0.5, DAMPING = 0.78
   const spring = (t) => { const w = (2 * Math.PI) / RESPONSE, d = w * Math.sqrt(1 - DAMPING ** 2), s = (t * SPAN) / 1000; return 1 - Math.exp(-DAMPING * w * s) * (Math.cos(d * s) + ((DAMPING * w) / d) * Math.sin(d * s)) }
@@ -173,7 +191,8 @@ addEventListener('click', (e) => {
   const a = e.target.closest?.('a.tile, a.row[data-bridge]'); if (!a || e.metaKey || e.ctrlKey) return
   const pic = a.matches('.tile') ? $('.pic', a) : look && $('.shot.on', look) ? look : null
   for (const x of all('[data-grows]')) { x.style.viewTransitionName = ''; delete x.dataset.grows }
-  if (pic) { pic.dataset.grows = ''; pic.style.viewTransitionName = 'portrait' }
+  if (!pic) return
+  for (const [x, name] of [[pic, 'portrait'], [$('.stage-page'), 'none']]) if (x) { x.dataset.grows = ''; x.style.viewTransitionName = name }
 })
 addEventListener('pageshow', (e) => { if (e.persisted) for (const x of all('[data-grows]')) x.style.viewTransitionName = '' })
 
