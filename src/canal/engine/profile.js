@@ -51,7 +51,7 @@ export function profile(svg, { full = false, foot = false, span = 0 } = {}) {
         const { b, a } = d
         const st = acting ? acting.state(b) : live(b.id)?.status ?? 'unknown'
         const w = acting ? null : words(live(b.id))
-        a.dataset.s = HUE[st]; say(d, acting ? tr(st === 'open' ? 'open' : 'closed') : w.profile ?? w.short)
+        a.dataset.s = HUE[st]; say(d, acting ? tr(st === 'open' ? 'statusOpen' : 'statusClosed') : w.profile ?? w.short)
       }
       if (!full) return
       const list = acting ? [acting.ship] : feed.boatsLive ? [...feed.boats.values()].filter((v) => v.len > 85) : []

@@ -34,8 +34,8 @@ function draw() {
   for (const el of all('[data-bridge]')) {
     const l = live(el.dataset.bridge), st = l?.status ?? 'unknown', im = $('[data-icon]', el), src = icon(st)
     el.dataset.s = st; el.toggleAttribute('data-up', ['closed', 'closing', 'opening'].includes(st)); if (im && im.getAttribute('src') !== src) im.src = src // the picture shows the bridge up when it is up
-    const w = words(l), shut = SHUT.includes(st) && st !== 'closing', e = $('[data-est]', el), est = shut && (w.est || st === 'opening') ? w.short : ''
-    put($('[data-short]', el), shut ? tr(st === 'construction' ? 'closedConstruction' : 'closed') : w.short) // a closed bridge says so first, and its estimate gets a line of its own
+    const w = words(l), shut = SHUT.includes(st) && st !== 'closing', e = $('[data-est]', el), est = shut ? (st === 'opening' ? w.long : w.est ? w.short : '') : ''
+    put($('[data-short]', el), shut ? tr(st === 'construction' ? 'closedConstruction' : st === 'opening' ? 'statusOpening' : 'statusClosed') : w.short) // a closed bridge says so first, and its estimate gets a line of its own
     $('[data-short]', el)?.classList.toggle('sk', feed.state === 'loading'); im?.classList.toggle('sk', feed.state === 'loading')
     if (e) { put(e, est); e.hidden = !est }
   }

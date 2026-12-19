@@ -7,7 +7,7 @@ const ICON = { open: 'open', closingSoon: 'closingsoon', closing: 'closed', clos
 export const icon = (s, dark = document.body.dataset.light === 'night') => `/icons/status.${ICON[s] ?? 'unknown'}-${dark ? 'dark' : 'light'}.svg`
 const mins = (d) => Math.max(0, Math.round((d - Date.now()) / 60000))
 export const SAY = { open: t('openTraffic'), closingSoon: t('openClosingSoon'), closing: t('closingNow'), closed: t('closedTraffic'), opening: t('reopeningNow'), construction: t('closedConstruction'), unknown: t('noReading') }
-const unavailable = (name) => ({ short: SAY.unknown, long: t('noReadingNow'), say: t('noReadingName', { name }) })
+const unavailable = (name) => ({ short: t('statusUnknown'), long: t('noReadingNow'), say: t('noReadingName', { name }) })
 function prediction(action, timing, est) {
   const key = action + timing
   return { short: t(key, { est }), long: t(key + 'Long', { est }), range: t(key + 'Range', { est }), profile: t(key + 'Profile', { est }), note: t('estimate' + timing, { est }), est }
@@ -17,14 +17,14 @@ export function words(b, name = t('it')) {
   if (feed.state === 'loading') return { short: t('checking'), long: t('checkingLive'), say: t('checkingName', { name }) }
   if (!b || feed.state !== 'live') return unavailable(name)
   const lo = b.lower && mins(b.lower), hi = b.upper && mins(b.upper), since = clock.format(inRecording(b.since)), days = (b.upper - Date.now()) / 86400000
-  const due = b.upper && !(hi > 0) && Date.now() - b.upper < 3 * 3600000 ? clock.format(inRecording(b.upper)) : null // the estimate has run out: say when it was due, not nothing
+  const late = !!b.upper && !(hi > 0)
   const est = hi > 0 ? (days > 1 ? t('days', { count: Math.round(days) }) : lo > 0 && lo < hi ? t('minuteRange', { lo, hi }) : t('minutes', { count: hi })) : null, timing = lo > 0 && lo < hi ? 'In' : lo > 0 ? 'About' : 'Within'
   switch (b.status) {
-    case 'open': return { short: t('open'), long: t('openTrafficSince', { since }), say: t('openSay', { name }), more: t('openSince', { since }) }
-    case 'closingSoon': return { ...(est ? prediction('close', timing, est) : { short: t('closingSoon'), long: SAY.closingSoon }), say: t('closingSoonSay', { name }) }
-    case 'closing': return { short: SAY.closing, long: t('closingTraffic'), say: t('closingSay', { name }) }
-    case 'closed': return { ...(est ? prediction('reopen', timing, est) : due ? { short: t('due', { due }), long: t('dueLong', { due }), range: t('dueRange', { due }), note: t('dueNote', { due }), est: due, late: true } : { short: t('closed'), long: t('closedTrafficSince', { since }) }), say: t('closedSay', { name }), more: t('closedSince', { since }) }
-    case 'opening': return { short: SAY.opening, long: t('reopeningTraffic'), say: t('reopeningSay', { name }) }
+    case 'open': return { short: t('statusOpen'), long: t('openSince', { since }), say: t('openSay', { name }), more: t('openSince', { since }) }
+    case 'closingSoon': return { ...(est ? prediction('close', timing, est) : late ? { short: t('closingSoonLate'), long: t('closingSoonLate'), range: t('closingSoonLate'), profile: t('closingSoonLateProfile'), note: t('lateNote'), est: true, late: true } : { short: t('closingSoon'), long: t('closingSoon') }), say: t('closingSoonSay', { name }) }
+    case 'closing': return { short: t('statusClosing'), long: t('closingInfo'), say: t('closingSay', { name }) }
+    case 'closed': return { ...(est ? prediction('reopen', timing, est) : { short: t('closedLate', { since }), long: t('closedLateLong', { since }), range: t('closedLateRange', { since }), profile: t('closedLateProfile', { since }), note: t('lateNote'), est: since, late: true }), say: t('closedSay', { name }), more: est ? t('closedSince', { since }) : undefined }
+    case 'opening': return { short: t('statusOpening'), long: t('openingInfo'), say: t('reopeningSay', { name }) }
     case 'construction': return { short: SAY.construction, long: SAY.construction, say: t('constructionSay', { name }) }
     default: return unavailable(name)
   }
