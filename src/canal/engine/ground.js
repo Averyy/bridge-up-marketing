@@ -7,7 +7,7 @@ import { Geo, cut, fbm, mat, matt, night, noise, pushed, rand, rise, shared, sha
 import { settled } from './quiet.js'
 import { sunDir } from './sky.js'
 import { EVERGREEN, SPECIES, card as treeCard, forestCoat, speciesMark, tall, unrollForest, forestShade, shadeMark, leanMark, skyTone, sunTone } from './forest.js'
-import { crowd, gather as inView, inSquares, recount } from './crowd.js'
+import { crowd, forget, gather as inView, inSquares, recount } from './crowd.js'
 import { SLOT, folk, joined, model, painted, palette, rest } from './models.js'
 
 const q0 = new URLSearchParams(location.search).get('season'), today = new Date(), md = (today.getMonth() + 1) * 100 + today.getDate()
@@ -290,6 +290,7 @@ async function lay(parent, src, list, material, { cast = true, mirrored = false,
     const bend = kind === 'shade' ? lieOf(u, L, q) : 0
     all[o] = q.x; all[o + 1] = groundY(u, L); all[o + 2] = q.z; all[o + 3] = Math.round(size * 100) + rank; all[o + 4] = -Math.cos(q.h) * w; all[o + 5] = shoreY(u); all[o + 6] = Math.sin(q.h) * w; all[o + 7] = bend || q.h + turn; all[o + 8] = at
   }
+  if (parent.userData.gone) return null
   const mesh = crowd(src, some, all, material, { name: name + (only ? ' (shadow only)' : ''), cast, lasting, mirrored, far: small ? 700 : Infinity, kind })
   mesh.layers.set(layer); if (mirrored) mesh.layers.enable(0)
   if (layer === 1 && !kind && !small && !/reeds|dogwood/.test(name)) mesh.layers.enable(4) // tall enough to show above the wall when the canal lies still
@@ -320,12 +321,16 @@ function lightPool(id, strength, far, hex, quay) {
   return pools.get(id)
 }
 
-export async function buildLand(scene, { light = false, breathe = null } = {}) {
+let kept = null
+export async function buildLand(scene, { light = false, breathe = null, window: win = null } = {}) {
   const group = new THREE.Group(); group.matrixAutoUpdate = false; scene.add(group)
-  const core = groundMaterial(false), haze = groundMaterial(true), us = [], outers = []
+  kept ??= { core: groundMaterial(false), haze: groundMaterial(true) }
+  const { core, haze } = kept, us = [], outers = [], inWin = (u, pad = 0) => !win || (u >= win[0] - pad && u <= win[1] + pad)
+  pending.length = 0
+  const lo = win ? Math.max(-70, win[0]) : -70, hi = win ? Math.min(U_END + 70, win[1]) : U_END + 70
   const focusU = [...BRIDGES.map((b) => b.u), ...LOCKS.map((l) => l.c - LOCK_LEN / 2), ...LOCKS.map((l) => l.c + LOCK_LEN / 2)]
-  for (let u = -70; u <= U_END + 70;) { us.push(u); u += focusU.some((f) => Math.abs(f - u) < 130) ? 4 : 12 }
-  us[us.length - 1] = U_END + 70
+  for (let u = lo; u <= hi;) { us.push(u); u += focusU.some((f) => Math.abs(f - u) < 130) ? 4 : 12 }
+  us[us.length - 1] = hi
   const levelAt = (u) => (POOLS.find((p) => u >= p.from && u < p.to) ?? POOLS.at(-1)).y
   for (const side of [-1, 1]) {
     if (side > 0 && breathe) await breathe()
@@ -363,11 +368,11 @@ export async function buildLand(scene, { light = false, breathe = null } = {}) {
       }
     }
   }
-  const block = buildSides(us, group)
+  const block = win ? { sides: {}, shade: {}, engraved: {}, rise: { u: U_END + LAKE - 70, lat: FULL + EDGE + 2, out: OUT } } : buildSides(us, group)
   group.traverse((o) => o.layers.set(1)) // layer 1 is never drawn in the mirror
   // what the mirror sees instead of the land: the canal walls and a strip of bank, in two flat colours
-  const plain = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide }), topside = attribute('topside', 'float')
-  plain.colorNode = mix(SNOW ? themed('#8b8981', '#2b3740') : themed('#716a5d', '#282f32'), SNOW ? themed('#ecece9', '#56636e') : tone('turf2'), topside).mul(mix(float(1.02), float(0.5), night))
+  if (!kept.plain) { const plain = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide }), topside = attribute('topside', 'float'); plain.colorNode = mix(SNOW ? themed('#8b8981', '#2b3740') : themed('#716a5d', '#282f32'), SNOW ? themed('#ecece9', '#56636e') : tone('turf2'), topside).mul(mix(float(1.02), float(0.5), night)); kept.plain = plain }
+  const { plain } = kept
   for (const side of [-1, 1]) {
     const a = { position: [], topside: [] }, ix = [], prof = [[-0.3, -34, 0], [-0.3, 0, 0], [0, 0, 1], [10, 0, 1], [60, 0, 1], [140, 0, 1]], W = prof.length
     us.forEach((u, i) => prof.forEach(([l, drop, f], j) => {
@@ -389,8 +394,8 @@ export async function buildLand(scene, { light = false, breathe = null } = {}) {
       geo.p.push(q.x + x * c + z * s, y + yy, q.z - x * s + z * c); geo.n.push(nx * c + nz * s, ny, -nx * s + nz * c); geo.push.push(-c * out, s * out)
     }
   }
-  const lamps = [], gates = []
-  for (const l of LOCKS) {
+  const lamps = [], gates = [], locks = LOCKS.filter((l) => inWin(l.c, 300))
+  for (const l of locks) {
     const a = l.c - LOCK_LEN / 2, b = l.c + LOCK_LEN / 2, top = bankY(l.c)
     for (const side of [-1, 1]) {
       for (let u = a + 10; u < b; u += 18) put(parts.dark, u, side * (halfWidth(u) + 1), top, 0.5, 0.75, 0.5) // bollards
@@ -399,24 +404,26 @@ export async function buildLand(scene, { light = false, breathe = null } = {}) {
     gates.push({ u: a + 3, low: l.low, high: l.high, at: l.low, c: l.c, f: 0 }, { u: b - 3, low: l.low + l.lift / 2, high: l.high, at: l.high, c: l.c, f: 0 })
   }
   for (const side of [-1, 1]) {
-    for (let k = 0; k < 14; k++) { put(parts.wall, -30 - k * 30, side * (50 + k * 1.5), -6, 9, 9.2, 30.4, side * 0.05); put(parts.wall, U_END + 30 + k * 30, side * (50 + k * 1.5), TOP - 6, 9, 9.2, 30.4, side * -0.05) }
-    for (const [u, y] of [[-452, 0], [U_END + 452, TOP]]) { put(parts.wall, u, side * 71, y + 3, 5, 9, 5); put(parts.wall, u, side * 71, y + 12, 3.4, 4, 3.4); put(parts.dark, u, side * 71, y + 16, 4.4, 0.6, 4.4) }
+    for (let k = 0; k < 14; k++) { if (inWin(-200)) put(parts.wall, -30 - k * 30, side * (50 + k * 1.5), -6, 9, 9.2, 30.4, side * 0.05); if (inWin(U_END + 200)) put(parts.wall, U_END + 30 + k * 30, side * (50 + k * 1.5), TOP - 6, 9, 9.2, 30.4, side * -0.05) }
+    for (const [u, y] of [[-452, 0], [U_END + 452, TOP]]) { if (!inWin(u)) continue; put(parts.wall, u, side * 71, y + 3, 5, 9, 5); put(parts.wall, u, side * 71, y + 12, 3.4, 4, 3.4); put(parts.dark, u, side * 71, y + 16, 4.4, 0.6, 4.4) }
   }
-  const finish = (geo, material) => { const m = geo.mesh(material); m.geometry.setAttribute('push', new THREE.Float32BufferAttribute(geo.push, 2)); m.frustumCulled = false; m.userData.glossy = true; group.add(m) } // these two catch the sky, which changes with the light
+  const finish = (geo, material) => { if (!geo.p.length) return; const m = geo.mesh(material); m.geometry.setAttribute('push', new THREE.Float32BufferAttribute(geo.push, 2)); m.frustumCulled = false; m.userData.glossy = true; group.add(m) } // these two catch the sky, which changes with the light
   finish(parts.wall, mat('lockwall', SNOW ? '#d9d8d2' : '#a49b8b', SNOW ? '#5d7082' : '#596268', { push: true, roughness: 0.85 })); finish(parts.dark, mat('iron', '#3a4248', '#5b6c79', { push: true }))
 
   // ---- mitre gates: two leaves that meet in a shallow V, and swing back when a ship is at them
   const steel = palette({ steel: '#7d8a90', grate: '#70797e', gear: '#d3a02c', wood: '#5f4c3a' }), hinge = new THREE.Object3D()
   let leaves = null
   const swing = (g, i) => { for (const [j, side] of [[0, -1], [1, 1]]) { const q = pose(g.u, side * halfWidth(g.u)), a = 0.3 + g.f * 1.24; hinge.position.set(q.x, g.low - 9, q.z); hinge.rotation.set(0, side > 0 ? q.h + a : q.h + Math.PI - a, 0); hinge.scale.set(halfWidth(g.u) / 12.2, (g.high + 3 - (g.low - 9)) / 17, 1); hinge.updateMatrix(); leaves.setMatrixAt(i * 2 + j, hinge.matrix) } g.at = g.f }
-  pending.push(model('props/gate_2').then(({ body }) => {
+  if (gates.length) pending.push(model('props/gate_2').then(({ body }) => {
+    if (group.userData.gone) return
     leaves = new THREE.InstancedMesh(body, painted(steel), gates.length * 2); leaves.castShadow = leaves.receiveShadow = true; leaves.frustumCulled = false
     gates.forEach(swing); group.add(leaves)
   }))
-  const ajar = sharedList(gates.map(() => 0), 'float')
+  const ajar = sharedList(gates.length ? gates.map(() => 0) : [0], 'float')
   const doors = (() => {
+    if (!locks.length) return { visible: false }
     const a = { position: [], normal: [], uv: [], push: [], which: [] }, ix = []; let at = -1
-    for (const l of LOCKS) for (const [u, low, high] of [[l.c - LOCK_LEN / 2 - 0.6, l.low, l.high], [l.c + LOCK_LEN / 2 - 0.6, l.low, l.high]]) {
+    for (const l of locks) for (const [u, low, high] of [[l.c - LOCK_LEN / 2 - 0.6, l.low, l.high], [l.c + LOCK_LEN / 2 - 0.6, l.low, l.high]]) {
       const h = pose(u).h, w = halfWidth(u) + 0.4, k = a.position.length / 3, n = 8; at++
       for (let i = 0; i <= n; i++) { const c = (i / n) * 2 - 1, v = 7 * (1 - Math.abs(c)), q = pose(u + v, c * w), pw = c * pushWidth(u); for (const y of [low - 1.5, high + 1.6]) { a.position.push(q.x, y, q.z); a.normal.push(-Math.sin(h), 0.12, -Math.cos(h)); a.uv.push(c, high + 1.6 - y); a.which.push(at); a.push.push(-Math.cos(q.h) * pw, Math.sin(q.h) * pw) } if (i) { const b = k + i * 2; ix.push(b, b - 2, b - 1, b, b - 1, b + 1) } }
     }
@@ -426,7 +433,7 @@ export async function buildLand(scene, { light = false, breathe = null } = {}) {
     const o = new THREE.Mesh(g, matt(m)); o.name = 'doors'; o.frustumCulled = false; o.visible = false; o.castShadow = true; o.receiveShadow = true; group.add(o); return o
   })()
   function work(dt, ships, wide, camera, dist) {
-    doors.visible = !!wide
+    doors.visible = !!wide && gates.length > 0
     if (leaves) {
       leaves.visible = !wide
       gates.forEach((g, i) => {
@@ -456,8 +463,8 @@ export async function buildLand(scene, { light = false, breathe = null } = {}) {
   const eyeways = light ? [] : BRIDGES.map((b) => { const [turn, , close] = b.look ?? [0, 0, 1], d = (b.kind === 'lift' ? 300 : 205) * close, q = pose(b.u, 0, {}), az = q.h + ((190 + turn) * Math.PI) / 180; return [q.x, q.z, Math.sin(az) * d, Math.cos(az) * d, d, b.kind === 'lift' ? 62 : 48] })
   const hides = (u, lat) => { if (light || Math.abs(lat) > 120) return false; const q = pose(u, (Math.sign(lat) || 1) * across(u, Math.abs(lat)), {}); return eyeways.some(([bx, bz, dx, dz, d, w]) => { const x = q.x - bx, z = q.z - bz, t = (x * dx + z * dz) / (d * d); return t > -0.02 && t < 1.05 && Math.abs(x * dz - z * dx) / d < w * (1 - t) + 7 }) }
   const drowned = (u, lat) => { if (u > 200 && u < U_END - 200) return false; const L = (Math.sign(lat) || 1) * across(u, Math.abs(lat)); return groundY(u, L) < (u < 200 ? 0 : TOP) + 1.6 }
-  const stand = (u, lat, size, turn, kind, alone) => { if (blocks(u, lat) || hides(u, lat) || drowned(u, lat)) return; wood.push([u, lat, size * tall(kind), turn, kind, alone]) }
-  const add = (u, lat, size, turn, kind) => { if (SPECIES.includes(kind)) return stand(u, lat, size, turn, kind, true); if (blocks(u, lat)) return; const z = beside(u, lat), box = z < 0 ? wild : sets[z]; (box[kind] ??= []).push([u, lat, size, turn]) }
+  const stand = (u, lat, size, turn, kind, alone) => { if (!inWin(u) || blocks(u, lat) || hides(u, lat) || drowned(u, lat)) return; wood.push([u, lat, size * tall(kind), turn, kind, alone]) }
+  const add = (u, lat, size, turn, kind) => { if (!inWin(u)) return; if (SPECIES.includes(kind)) return stand(u, lat, size, turn, kind, true); if (blocks(u, lat)) return; const z = beside(u, lat), box = z < 0 ? wild : sets[z]; (box[kind] ??= []).push([u, lat, size, turn]) }
   const cross = (lat) => Math.abs((((Math.abs(lat) - 138 + 85) % 170) + 170) % 170 - 85) // how far from the nearest cross street
   const clear = (u, lat) => { // nothing grows on roads, in the water's working strip, or inside a lock
     const a = Math.abs(lat), away = Math.min(...BRIDGES.map((b) => Math.abs(b.u - u)))
@@ -473,7 +480,7 @@ export async function buildLand(scene, { light = false, breathe = null } = {}) {
       const pines = fbm(u * 0.02 + 70, side * lat * 0.02) > 0.54; stand(u, side * lat, 0.6 + rand(k, 4) * 0.45, rand(k, 5) * 6.28, choose(pines ? soft_ : hard, rand(k, 6)), true); n++
     }
     for (const side of [-1, 1]) for (let row = 0; row < 8; row++) for (let n = 0; n < 60; n++) {
-      const u0 = fieldEdge(n, row, side), u1 = u0 + COL, l0 = FIRST + row * ROW, id = fieldId(n, row, side); if (u1 < 60 || u0 > U_END - 60) continue
+      const u0 = fieldEdge(n, row, side), u1 = u0 + COL, l0 = FIRST + row * ROW, id = fieldId(n, row, side); if (u1 < 60 || u0 > U_END - 60 || !inWin(u0, COL)) continue
       if (pick(id + 12000) < WOODED[row ? 1 : 0]) { // a woodlot. Its edge is ragged, and shrubs crowd the light there.
         const mood = pick(id + 15000), gap = 10.2
         for (let i = 0; i < COL / gap; i++) for (let j = 0; j < ROW / gap; j++) {
@@ -495,6 +502,7 @@ export async function buildLand(scene, { light = false, breathe = null } = {}) {
     n += many
   }
   BRIDGES.forEach((b, bi) => { // a street or two of houses along each approach, set back from the water
+    if (!inWin(b.u, 700)) return
     const density = bi === 4 ? 0.25 : 0.72
     for (const side of [-1, 1]) for (const [off, from] of [[21, 150], [-21, 165], [74, 190], [-74, 180], [118, 240], [-118, 230]]) for (let x = from; x < 640; x += 25) {
       const r = rand(x * 0.37 + off, b.s + side * 7), lat = x - halfWidth(b.u)
@@ -505,13 +513,16 @@ export async function buildLand(scene, { light = false, breathe = null } = {}) {
       if (rand(x, off + 5) < 0.6) add(b.u + off + (off > 0 ? 13 : -13) + (rand(x, 12) - 0.5) * 5, side * (x - halfWidth(b.u) + 9), 0.5 + rand(x, 13) * 0.4, rand(x, 14) * 6.28, kinds[Math.floor(rand(x, off + 15) * kinds.length)])
     }
   })
+  const farms = []
   for (let k = 0, n = 0; k < 400 && n < 16; k++) { // a few farms out among the fields
     const u = 300 + rand(k, 71) * (U_END - 600), lat = (rand(k, 72) < 0.5 ? -1 : 1) * (170 + rand(k, 73) * 240)
-    if (BRIDGES.some((b) => Math.abs(b.u - u) < 300) || (wild.barn ?? []).some((q) => Math.abs(q[0] - u) < 240)) continue
-    const turn = rand(k, 74) * 6.28; (wild.barn ??= []).push([u, lat, 1, turn]); (wild.house_a ??= []).push([u + 34, lat + Math.sign(lat) * 16, 1, turn + 1.6]); n++
+    if (BRIDGES.some((b) => Math.abs(b.u - u) < 300) || farms.some((q) => Math.abs(q[0] - u) < 240)) continue
+    farms.push([u, lat, 1, rand(k, 74) * 6.28]); n++
   }
-  wild.mill = [[4240, 120, 1, 0], [6390, -74, 1.1, Math.PI / 2], [5400, 130, 0.9, 0]]
+  for (const [u, lat, size, turn] of farms) if (inWin(u)) { (wild.barn ??= []).push([u, lat, size, turn]); (wild.house_a ??= []).push([u + 34, lat + Math.sign(lat) * 16, 1, turn + 1.6]) }
+  wild.mill = [[4240, 120, 1, 0], [6390, -74, 1.1, Math.PI / 2], [5400, 130, 0.9, 0]].filter(([u]) => inWin(u))
   if (winter && !light) BRIDGES.forEach((b, bi) => { // tufts of dry grass through the snow, close to where the camera stands
+    if (!inWin(b.u, 400)) return
     for (let k = 0; k < 420; k++) {
       const u = b.u - 390 + rand(k, bi + 41.3) * 560, lat = (rand(k, bi + 42.7) < 0.5 ? -1 : 1) * (12.4 + rand(k, bi + 43.9) ** 1.9 * 74)
       if (noise(u * 0.045 + bi * 7, lat * 0.07) < 0.5 || !clear(u, lat)) continue
@@ -568,13 +579,19 @@ export async function buildLand(scene, { light = false, breathe = null } = {}) {
   const post = palette({ mast: '#8d979c' })
   // what a working wall carries: something to tie up to, and a way out of the water
   const moor = [], rungs = [], open_ = (u) => lockNear(u) < 0.05 && BRIDGES.every((b) => Math.abs(b.u - u) > 34)
-  for (const side of [-1, 1]) { for (let u = 60; u < U_END - 60; u += light ? 48 : 24) if (open_(u)) moor.push([u, side * 0.95, 1, 0]); for (let u = 84; u < U_END - 60; u += light ? 144 : 72) if (open_(u)) rungs.push([u, side * 0.001, 1, side > 0 ? 0 : Math.PI]) }
+  for (const side of [-1, 1]) { for (let u = 60; u < U_END - 60; u += light ? 48 : 24) if (inWin(u) && open_(u)) moor.push([u, side * 0.95, 1, 0]); for (let u = 84; u < U_END - 60; u += light ? 144 : 72) if (inWin(u) && open_(u)) rungs.push([u, side * 0.001, 1, side > 0 ? 0 : Math.PI]) }
   const iron = dressed('iron', palette({ dark: '#2d3338', gear: '#d9a62a', steel: '#6d777c', canvas: winter ? '#f4f7f9' : '#44433d' }), { gain: 0, plain: true })
   plant(group, 'props/bollard_9', ranked(moor), iron, { mirrored: true, small: true }); plant(group, 'props/ladder_2', ranked(rungs), iron, { mirrored: true, small: true })
-  const posts = ranked([...lamps, ...BRIDGES.flatMap((b) => [-1, 1].flatMap((s) => [-150, -104, -58, 58, 104, 150].map((d) => [b.u + d, s * 8.9, 0.8, s > 0 ? Math.PI : 0])))]), huts = ranked(LOCKS.flatMap((l) => [-1, 1].map((s) => [l.c - 20, s * 30, 1, s > 0 ? 0 : Math.PI])))
+  const posts = ranked([...lamps, ...BRIDGES.flatMap((b) => [-1, 1].flatMap((s) => [-150, -104, -58, 58, 104, 150].map((d) => [b.u + d, s * 8.9, 0.8, s > 0 ? Math.PI : 0])))].filter(([u]) => inWin(u))), huts = ranked(locks.flatMap((l) => [-1, 1].map((s) => [l.c - 20, s * 30, 1, s > 0 ? 0 : Math.PI])))
   plant(group, 'props/lamp_2', posts, dressed('post', post), { mirrored: true }); plant(group, 'props/lockhouse_2', huts, dressed('works', works))
   glowing.push(...resize(huts, 20))
   pending.push(lay(group, FLAT, glowing, lightPool('window', 0.2, 0.42, '#ffbe84'), { cast: false, order: 2, kind: 'pool' }))
   pending.push(lay(group, FLAT, posts.map(([u, lat, size, turn, rank]) => [u, lat, size * 13, turn, rank, -(Math.abs(lat) - 0.1)]), lightPool('lamp', 0.3, 0.34, '#ffcb96', true), { cast: false, order: 2, kind: 'pool' }))
-  return { group, focus, work, homesAt, get gates() { return leaves }, dress: light ? async () => {} : dress, rise: block.rise, ready: () => Promise.all(pending) }
+  const mine = [...pending]
+  function dispose() {
+    group.userData.gone = true; scene.remove(group)
+    forget((mesh) => { for (let o = mesh; o; o = o.parent) if (o === group) return true; return false })
+    group.traverse((o) => o.geometry?.dispose())
+  }
+  return { group, focus, work, homesAt, get gates() { return leaves }, dress: light ? async () => {} : dress, rise: block.rise, ready: () => Promise.all(mine), window: win, dispose }
 }

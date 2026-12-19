@@ -1,0 +1,86 @@
+html:not(.android) .droid { display: none !important }
+.android .ios { display: none !important }
+.foot-cols .droid.link { padding: 5px 0; border: 0; background: none; font: inherit; font-size: 16px; color: var(--soft); cursor: pointer } .foot-cols .droid.link:hover { color: var(--ink) }
+
+.beta, .beta-end { --night: #06162d; --deep: #031124; --gold: #ffca88; --vh: 1dvh; color: #fff; background: linear-gradient(#07224d, var(--deep)); font-family: var(--ui) }
+.beta { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden auto; overscroll-behavior: contain }
+.beta::backdrop { background: #06162d }
+.beta[open] { animation: beta-in .4s var(--slow) }
+@keyframes beta-in { from { opacity: 0 } }
+html:has(.beta[open]) { overflow: hidden }
+.beta-end { --vh: 1svh; position: relative; z-index: 1 }
+
+.beta-art { position: absolute; z-index: 0; inset: 0; overflow: hidden; pointer-events: none }
+.beta-art img { position: absolute; top: 50%; left: -3.125%; width: 106.25%; height: auto; transform: translateY(-50%) }
+.beta-ask, .beta-how { position: relative; z-index: 1 }
+
+.beta-ask { --s0: calc(50 * var(--vh) - 134px); --s1: max(calc(29.77 * var(--vh) - 75.7px), calc(50 * var(--vh) - 244px)); --s2: max(calc(16.72 * var(--vh) - 69.1px), calc(50 * var(--vh) - 346px)); min-height: 100%; display: flex; flex-direction: column; align-items: center; text-align: center; padding: calc(clamp(51px, 18.355 * var(--vh) - 74.31px, 78.4px) + env(safe-area-inset-top)) 24px calc(clamp(15.5px, 13.378 * var(--vh) - 75.86px, 35.5px) + env(safe-area-inset-bottom)) }
+.beta-ask::before { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(to top, var(--deep) 0, var(--deep) var(--s2), rgb(3 17 36 / .94) var(--s1), rgb(3 17 36 / 0) var(--s0)) }
+.beta-end .beta-ask { height: 100%; padding-top: calc(clamp(51px, 18.355 * var(--vh) - 74.31px, 78.4px) + 34px) }
+.beta-end .beta-art img { top: calc(50% + 17px) }
+.beta-title { margin: 0; font: 615 min(14.7vw, clamp(41px, 10.37 * var(--vh) - 29.76px, 56.5px))/.975 var(--head); letter-spacing: -.053em }
+.beta-lead { margin: auto 0 0; max-width: 21em; font: 460 clamp(17px, .669 * var(--vh) + 12.43px, 18px)/clamp(21.5px, 1.672 * var(--vh) + 10.09px, 24px) var(--ui); letter-spacing: -.024em }
+.beta-go { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; min-height: clamp(50px, 6.02 * var(--vh) + 8.9px, 59px); margin-top: clamp(14.3px, 8.763 * var(--vh) - 45.52px, 27.4px); padding: 8px 56px 8px 30px; border: 0; border-radius: 999px; background: var(--gold); color: var(--night); font: 620 17.5px/1.15 var(--ui); letter-spacing: -.027em; text-align: center; text-decoration: none; cursor: pointer; transition: transform .35s var(--slow), box-shadow .35s var(--slow) }
+.beta-go:hover { transform: translateY(-1px); box-shadow: 0 14px 34px -16px rgb(255 202 136 / .6) }
+.beta-go .go { position: absolute; right: 22px; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+.beta-go:focus-visible, .beta-x:focus-visible { outline: 3px solid #fff; outline-offset: 3px }
+.beta-free { margin: clamp(14px, 3.679 * var(--vh) - 10.96px, 19.7px) 0 0; font: 470 14.5px/1.2 var(--ui); letter-spacing: -.012em; color: #c5d7ea }
+
+.beta-top { position: absolute; z-index: 2; top: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; padding: calc(12px + env(safe-area-inset-top)) 17px 0 16px }
+.beta-top .brand { gap: 8px; color: #fff; font-size: 17px; letter-spacing: -.044em }
+.beta-top form { margin: 0 }
+.beta-x { display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border: 0; border-radius: 50%; background: #21446a; color: #fff; cursor: pointer }
+.beta-x svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round }
+
+.beta-how { display: none; flex-direction: column; height: 100%; padding: 0 22px calc(22.5px + env(safe-area-inset-bottom)) }
+.beta-how > :not(.beta-sky) { flex-shrink: 0 }
+.beta[data-at="2"] { background: var(--night) }
+.beta[data-at="2"] > .beta-art, .beta[data-at="2"] .beta-ask { display: none }
+.beta[data-at="2"] .beta-how { display: flex }
+.beta-sky { position: relative; flex: 0 1 331.8px; min-height: calc(150px + env(safe-area-inset-top)); margin: 0 -22px; overflow: hidden }
+.beta-sky .beta-art img { top: auto; bottom: -50.65vw; transform: none }
+.beta-sky::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgb(6 22 45 / .78) 0, rgb(6 22 45 / 0) 112px, rgb(6 22 45 / 0) calc(100% - 125px), var(--night) calc(100% - 1.8px)) }
+.beta-head { margin: 0 0 0 1px; font: 610 min(34.5px, 9.1vw)/1.1 var(--head); letter-spacing: -.051em; outline: none }
+.beta-how ol { list-style: none; margin: 29.2px 0 0; padding: 0 }
+.beta-how li { position: relative; padding: 0 0 clamp(18px, 7.09 * var(--vh) - 30.39px, 28.6px) 33px }
+.beta-how li:last-child { padding-bottom: 0 }
+.beta-how li::before { content: ""; position: absolute; left: 9px; top: 11.64px; bottom: -11.64px; width: 1.5px; background: #496078 }
+.beta-how li:last-child::before { display: none }
+.beta-how li::after { content: ""; position: absolute; left: 3px; top: 4.64px; width: 14px; height: 14px; box-sizing: border-box; border: 3.5px solid #8ca6c0; border-radius: 50%; background: var(--night) }
+.beta-how li:first-child::after { border-color: var(--gold) }
+.beta-how li b { display: block; font: 600 19.5px/1.15 var(--ui); letter-spacing: -.036em; color: #fff }
+.beta-how li:first-child b { color: var(--gold) }
+.beta-how li span { display: block; margin-top: 6px; max-width: 17.9em; font: 410 15.5px/21.5px var(--ui); letter-spacing: -.016em; color: #d3dfed }
+.beta-how .beta-go { min-height: 57px; margin-top: clamp(28px, 12.88 * var(--vh) - 59.88px, 47.25px) }
+.beta-how .beta-free { margin-top: 17.65px; text-align: center }
+
+@media (min-aspect-ratio: 4/3) and (min-width: 900px) {
+  .beta-art img { top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; transform: none }
+  .beta[data-at="2"] > .beta-art { display: block }
+  .beta-sky { display: none }
+  .beta-top { padding: 38px 39px 0 72px }
+  .beta-top .brand { gap: 9.5px; font-size: 19px } .beta-top .brand img { width: 38px; height: 38px }
+  .beta-ask, .beta-how { width: min(100%, 720px); height: auto; min-height: 100%; flex-direction: column; justify-content: center; align-items: flex-start; text-align: left; padding: 80px 0 40px 72px; background: none }
+  .beta-ask { background: linear-gradient(90deg, rgb(6 22 45 / .255), rgb(6 22 45 / .216) 410px, rgb(6 22 45 / 0) 720px) }
+  .beta-how { background: linear-gradient(90deg, rgb(6 22 45 / .894), rgb(6 22 45 / .796) 410px, rgb(6 22 45 / 0) 720px) }
+  .beta[data-at="2"] .beta-how { display: flex }
+  .beta-ask::before { display: none }
+  .beta-title { margin-left: -6px; font-size: 97px; line-height: .974 }
+  .beta-lead { margin: 33px 0 0; max-width: 17.2em; font-size: 23px; line-height: 31px; text-wrap: pretty }
+  .beta-go { width: 390px; min-height: 66px; margin-top: 70px; font-size: 20px }
+  .beta-go .go { right: 26px; width: 26px; height: 26px }
+  .beta-free { width: 390px; margin-top: 28px; font-size: 16px; text-align: center }
+  .beta-head { margin-left: -1px; font-size: 52px }
+  .beta-how ol { margin-top: 37px }
+  .beta-how li { padding: 0 0 36px 37px }
+  .beta-how li::before { left: 7.5px; top: 9px; bottom: -9px; width: 2px }
+  .beta-how li::after { left: 0; top: 0; width: 17px; height: 17px; border-width: 4.25px }
+  .beta-how li b { font-size: 23px }
+  .beta-how li span { margin-top: 7px; font-size: 19px; line-height: 26px }
+  .beta-how .beta-go { min-height: 66px; margin-top: 52px }
+  .beta-how .beta-free { margin-top: 28px }
+  .beta-end .beta-ask { padding-top: 120px }
+  .beta-end .beta-art img { top: 0 }
+}
+
+@media (prefers-reduced-motion: reduce) { .beta[open] { animation: none } .beta-go { transition: none } }

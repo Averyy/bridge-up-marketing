@@ -10,14 +10,17 @@ interface Props {
   cls?: string;
   bridge?: string;
   stage?: boolean;
+  early?: boolean;
   graph?: string;
   children?: React.ReactNode;
 }
 
 const EARLY = `window.__api={rest:${JSON.stringify(API_BASE_URL)},ws:${JSON.stringify(WS_URL)}};if(!/[?&]feed=recorded/.test(location.search)){var g=function(n){var o={cache:"no-store"};try{o.signal=AbortSignal.timeout(9000)}catch(e){}var p=fetch(${JSON.stringify(API_BASE_URL)}+"/"+n,o);p.catch(function(){});return p};window.__early={t:Date.now(),bridges:g("bridges"),boats:g("boats")}}`;
 
-export function CanalShell({ c, path, html, cls = "", bridge, stage = false, graph, children }: Props) {
-  const boot = `${EARLY};${cls ? `document.body.classList.add(${cls
+const ANDROID = `(function(n){if(!/bot|crawl|spider/i.test(n.userAgent)&&(/Android/i.test(n.userAgent)||(n.userAgentData&&n.userAgentData.platform==="Android")))document.documentElement.classList.add("android")})(navigator);`;
+
+export function CanalShell({ c, path, html, cls = "", bridge, stage = false, early = false, graph, children }: Props) {
+  const boot = `${EARLY};${c.beta ? ANDROID : ""}${cls ? `document.body.classList.add(${cls
     .split(/\s+/)
     .filter(Boolean)
     .map((k) => JSON.stringify(k))
@@ -31,7 +34,7 @@ export function CanalShell({ c, path, html, cls = "", bridge, stage = false, gra
       <div style={{ display: "contents" }} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: header(c, path) }} />
       {html ? <div style={{ display: "contents" }} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: html }} /> : children}
       <div style={{ display: "contents" }} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: footer(c, path) }} />
-      <CanalRuntime stage={stage} />
+      <CanalRuntime stage={stage} early={early} />
     </>
   );
 }

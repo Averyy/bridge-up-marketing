@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { setRequestLocale } from "next-intl/server";
+import { NextIntlClientProvider } from "next-intl";
+import { getMessages, setRequestLocale } from "next-intl/server";
 import { Locale } from "@/i18n/routing";
 import { canalContext } from "@/canal/content";
 import { streetMapDirectory } from "@/canal/pages";
@@ -8,6 +9,7 @@ import { CanalShell } from "@/canal/CanalShell";
 import { StreetMap } from "@/canal/StreetMap";
 import "../../globals.css";
 import "@/canal/cssPlain";
+import { loadMessages } from "@/i18n/messages";
 
 export const revalidate = 86400;
 
@@ -15,7 +17,7 @@ type Props = { params: Promise<{ locale: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
-  const M = (await import(`../../../../messages/${locale}.json`)).default;
+  const M = await loadMessages(locale);
   return canalMeta({ locale, path: "/bridges", title: M.bridges.title, description: M.bridges.metaDescription });
 }
 
@@ -27,7 +29,9 @@ export default async function BridgesPage({ params }: Props) {
     <CanalShell c={c} path="/bridges" cls="street">
       <main id="main">
         <section className="streetmap" aria-label={c.M.bridges.title}>
-          <StreetMap loading={c.M.bridges.loadingMap} />
+          <NextIntlClientProvider messages={await getMessages()}>
+            <StreetMap loading={c.M.bridges.loadingMap} />
+          </NextIntlClientProvider>
           <a className="line small to3d" href={c.p("/#map")}>
             {c.L.seeIn3d}
           </a>

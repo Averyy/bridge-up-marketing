@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { NextIntlClientProvider } from "next-intl";
-import { getMessages, setRequestLocale } from "next-intl/server";
+import { setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { Analytics } from "@vercel/analytics/next";
 import { routing, Locale } from "@/i18n/routing";
 import { SITE_URL, APP_STORE_URL, APP_STORE_ID } from "@/lib/config";
 import { jsonLdHtml } from "@/lib/seo";
+import { loadMessages } from "@/i18n/messages";
 
 type Props = {
   children: React.ReactNode;
@@ -18,12 +18,7 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
-  // Stray non-locale requests (e.g. /apple-touch-icon-precomposed.png) reach the
-  // [locale] segment because the middleware skips dotted paths; bail cleanly
-  // instead of trying to import messages/<filename>.json.
-  if (!routing.locales.includes(locale as Locale)) notFound();
-
-  const messages = (await import(`../../../messages/${locale}.json`)).default;
+  const messages = await loadMessages(locale);
   const t = messages.metadata;
 
   return {
@@ -113,8 +108,6 @@ export default async function LocaleLayout({ children, params }: Props) {
   // Enable static rendering
   setRequestLocale(locale);
 
-  // Providing all messages to the client
-  const messages = await getMessages();
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -178,9 +171,7 @@ export default async function LocaleLayout({ children, params }: Props) {
         />
       </head>
       <body suppressHydrationWarning>
-        <NextIntlClientProvider messages={messages}>
-          {children}
-        </NextIntlClientProvider>
+        {children}
         <Analytics />
       </body>
     </html>

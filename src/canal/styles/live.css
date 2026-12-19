@@ -13,7 +13,7 @@
 }
 .tally { min-height: 1.2em; text-wrap: balance } .tally i, .tally em { display: inline-block; margin-left: 0 } .tally :is(i, em):has(+ em) { margin-right: .5em } [data-tally] .moment { white-space: nowrap }
 .band.tint + .band.tight { padding-top: clamp(72px, 9.4vw, 148px) }
-@media (max-width: 560px) { .tally { min-height: 2.4em } }
+@media (max-width: 560px) { .tally { min-height: 2.4em } .opening p[data-tally] { min-height: 3em; min-height: 2lh } }
 @media (max-width: 820px) { .course:empty { min-height: 968px } }
 .nowfoot { flex-wrap: wrap; row-gap: 8px }
 .nowfoot .when { white-space: nowrap }

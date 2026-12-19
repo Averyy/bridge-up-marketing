@@ -3,7 +3,7 @@ import * as THREE from 'three/webgpu'
 import { abs, attribute, float, fract, fwidth, instancedBufferAttribute, max, mix, normalGeometry, positionLocal, positionWorld, smoothstep, step, time, transformNormalToView, uniform, uv, vec2, vec3 } from 'three/tsl'
 import { BRIDGES, bankY, halfWidth, pose, pushWidth, sToU } from './canal.js'
 import { EDGE, FULL, OUT, groundY, winter } from './ground.js'
-import { Geo, cut, fbm, floodAt, floodOf, mat, matt, night, noise, rand, shared, smooth, soft, swell, themed } from './kit.js'
+import { Geo, cut, fbm, floodAt, floodOf, floods, mat, matt, night, noise, rand, shared, smooth, soft, swell, themed } from './kit.js'
 import { joined, model, painted, palette, rest } from './models.js'
 import { phone } from './fleet.js'
 import { asleep } from './quiet.js'
@@ -206,7 +206,8 @@ export function buildBridges(scene, { far = Infinity } = {}) {
   }
 
   // after dark: two floods washing the steel in the colour of the bridge's status, and two white ones over the water for ship and banks
-  const rig = [0, 1, 2, 3].map((i) => { const l = new THREE.PointLight('#fff', 0, i < 2 ? 130 : 230, i < 2 ? 2 : 1.7); scene.add(l); return l }), at = {}
+  const rig = [0, 1, 2, 3].map((i) => new THREE.PointLight('#fff', 0, i < 2 ? 130 : 230, i < 2 ? 2 : 1.7)), at = {}
+  scene.add(floods(4))
   // the same light, caught in the cold air above each flood
   const beamTint = uniform(new THREE.Color()), beamOn = uniform(0), bmx = abs(uv().x.sub(0.5)).mul(2), bmy = uv().y, spread = mix(float(0.1), float(0.8), bmy.pow(0.8))
   const beamMat = new THREE.SpriteNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })
@@ -239,9 +240,13 @@ export function buildBridges(scene, { far = Infinity } = {}) {
     if (b.first && status !== 'unknown') { b.f = b.want; b.gate = b.want > 0 ? 1 : 0; b.first = false; if (traffic.bridge === b) { traffic.bridge = null; traffic.attach(b) } }
   }
   const want2 = (b, u, dist, k) => k < 1.3 && Math.abs(b.u - u) < 900 && dist < 1700
+  let limit = null
   function update(dt, t, focusU, dist, k, rise) {
     const near = list.reduce((a, c) => (Math.abs(c.u - focusU) < Math.abs(a.u - focusU) ? c : a))
     for (const b of list) {
+      const inside = !limit || (b.u > limit[0] - 150 && b.u < limit[1] + 150)
+      b.g.visible = inside
+      if (!inside) { b.glow.visible = false; continue }
       const shut = b.under || b.f > 0.01 || ['closed', 'closing', 'opening', 'construction'].includes(b.status) ? 1 : 0 // the arms lift only when the deck is down
       b.gate += Math.sign(shut - b.gate) * Math.min(Math.abs(shut - b.gate), dt * 0.4)
       const clear = traffic.bridge !== b || traffic.cars.every((c) => Math.abs(c.x) > b.span / 2 + 8)
@@ -278,5 +283,5 @@ export function buildBridges(scene, { far = Infinity } = {}) {
     m.position.set(q.x, bankY(u), q.z); m.rotation.y = q.h + 0.16; m.userData.bridge = list.find((b) => b.slug === 'queenston-st'); m.userData.u = u; m.receiveShadow = true; scene.add(m); list.skyway = m; skywayAt.value.set(q.x, bankY(u), q.z, 1); skywayWay.value.set(Math.cos(q.h + 0.16), -Math.sin(q.h + 0.16)); flow = skywayTraffic(m)
     for (const s of [-1, 1]) { const on = new THREE.Mesh(body, m.material); on.position.x = s * 560; on.userData.bridge = m.userData.bridge; on.receiveShadow = true; on.frustumCulled = m.frustumCulled; m.add(on) } // the real one runs on for more than two kilometres
   })
-  return { list, rig, traffic, setStatus, update, ready: (id) => { const b = list.find((x) => x.id === id); return fit(b, 2).catch(() => fit(b, 0)) } }
+  return { list, rig, traffic, setStatus, update, limit: (w) => (limit = w), ready: (id) => { const b = list.find((x) => x.id === id); return fit(b, 2).catch(() => fit(b, 0)) } }
 }

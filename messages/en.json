@@ -199,7 +199,7 @@
       "q3": "Where does the boat tracking data come from?",
       "a3": "Boat tracking data comes from multiple sources. The primary source is a personal AIS antenna I operate in the St. Catharines region. Additional coverage is provided by <aishub>AISHub</aishub>, a community-run AIS database. This feature is new and the data sources are frequently changing. If you have an AIS setup in the Montreal region and would like to contribute data, please reach out!",
       "q4": "Do you support Android?",
-      "a4": "Not currently planned. Bridge Up is focused on the Apple ecosystem with native apps for iPhone, iPad, Mac, and CarPlay."
+      "a4": "An Android app is on the way. Today Bridge Up has native apps for iPhone, iPad, Mac, and CarPlay, and the live map on this website works on any device."
     }
   },
   "bridges": {
@@ -414,7 +414,7 @@
     "heroH1": "Is your<br>bridge open?",
     "chooseBridge": "Choose a bridge",
     "nearMe": "Near me",
-    "heroPitch": "Live bridge status and real ship positions on the Welland Canal. Free on iPhone and in CarPlay.",
+    "heroPitch": "Live bridge status and real ship positions on the Welland Canal, with reopening predictions for every bridge.",
     "getFreeApp": "Get the free app",
     "seeWholeCanal": "See the whole canal",
     "runningSlowly": "Running slowly? Use the street map",
@@ -428,7 +428,7 @@
     "zoomOut": "Zoom out",
     "zoomIn": "Zoom in",
     "done": "Done",
-    "predictionsLead": "Reopening predictions, worked out from up to 300 recent closures at each bridge. Decide whether to wait or take another way.",
+    "pitchFree": "Free on iPhone and in CarPlay.",
     "defShutTitle": "How long it will stay shut",
     "defShutBody": "A live range, in minutes",
     "defCloseTitle": "When it is about to close",
@@ -456,7 +456,28 @@
     "skSince": "Open since 10:00 a.m.",
     "skConstruction": "No construction closures planned",
     "skSpan": "Should reopen in 10–20 min",
-    "skUpdated": "Live, updated just now"
+    "skUpdated": "Live, updated just now",
+    "beta": {
+      "button": "Android beta",
+      "dialog": "Bridge Up Android beta",
+      "close": "Close",
+      "titleA": "Make way",
+      "titleB": "for Android.",
+      "lead": "Cross these bridges? Test live alerts on your usual route for 14 days.",
+      "cta": "Join the Android beta",
+      "free": "Free in Canada and the US",
+      "joinTitle": "Join the Android beta",
+      "step1": "Sign up now",
+      "step1Body": "Join our Google Group with the account you use for Google Play.",
+      "step2": "When the test opens",
+      "step2Body": "Use our link. Tap “Become a tester” and install from Google Play.",
+      "step3": "Stay in for at least 14 days",
+      "step3Body": "Watch your bridge on your usual trips. Tell us if an alert comes too late.",
+      "join": "Join the Google Group",
+      "faqSupport": "An Android app is in testing. To join the beta, open this site on your Android phone and tap Android beta at the top. The live map on this website works in any browser, on any device, with the same real-time data as the app.",
+      "faqPricing": "An Android app is in testing, free like the iPhone app. To join the beta, open this site on your Android phone and tap Android beta at the top."
+    },
+    "seeEveryBridge": "See every bridge"
   },
   "liveEngine": {
     "it": "It",

@@ -55,9 +55,8 @@ export function startLight(restore) {
   put(lightNow())
   document.addEventListener('click', (e) => { const b = e.target.closest?.('.light button'); if (b) pick(b.dataset.l) })
   addEventListener('pageshow', (e) => { if (!e.persisted) return; const url = new URLSearchParams(location.search).get('light'), want = ALL.includes(url) ? url : keep.get(); if (ALL.includes(want)) { picked = want; press(want) } change(lightNow()) })
-  // once the page is quiet, the other lights' pictures near the screen are fetched and decoded, so changing the light never waits for them
   const ready = () => { for (const i of [...document.querySelectorAll('.shot picture img')].filter((i) => near(i, 2))) { i.loading = 'eager'; i.decode?.().catch(() => {}) } }
-  if (!navigator.connection?.saveData && !matchMedia('(max-width: 820px)').matches) addEventListener('load', () => (window.requestIdleCallback ?? setTimeout)(ready, { timeout: 3000 }), { once: true })
+  if (!navigator.connection?.saveData && !matchMedia('(max-width: 820px)').matches) for (const el of document.querySelectorAll('.light')) for (const n of ['pointerenter', 'focusin']) el.addEventListener(n, ready, { once: true })
   document.querySelector('#menu')?.addEventListener('click', (e) => { if (e.target.closest('a')) document.querySelector('#menu').hidePopover() })
   setInterval(() => { if (!picked) change(lightNow()) }, 15000)
 }

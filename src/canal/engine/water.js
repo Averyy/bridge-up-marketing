@@ -274,9 +274,25 @@ export function buildWater(scene, { reflections = true } = {}) {
     pixels.onRenderUpdate((_, self) => renderer.getDrawingBufferSize(self.value).multiplyScalar(near.userData.image.reflector.resolutionScale))
   }
   /** Which lamps the water answers to. The white floods have no lamp you can see, so the water must not show them. */
-  const lit = (list) => { lamps = list.slice(2); for (const m of [near, still, far, outer]) if (m) m.lightsNode = lights(list) }
+  const lit = (list, shown) => { lamps = shown; for (const m of [near, still, far, outer]) if (m) m.lightsNode = lights(list) }
   let nowAt = 0
   /** The ship whose lift is being played in the still water, or none. */
   const twin = (s) => { if (!s) { twinAt.value.set(1e6, 0, 0, 1); return } const p = s.group.position, h = s.group.rotation.y, k = s.group.scale.x; twinAt.value.set(p.x, p.z, Math.sin(h), Math.cos(h)); twinOf.value.set((s.L * k) / 2, (s.B * k) / 2, s.top * k, p.y) }
-  return { twin, group, update: (...a) => { update(...a); const s = sheets.find((v) => a[0] >= v.from && a[0] < v.to) ?? sheets[0]; nowAt = s.y * a[2] }, level: () => nowAt, watch, lit, hush, stir, glass, rehearse, parts: { near, still, far } }
+  let resting = null
+  const mirror = (on) => {
+    const rf = near?.userData.image.reflector
+    if (!rf) return
+    if (!on && !resting) { resting = rf.updateBefore; rf.updateBefore = () => {} }
+    else if (on && resting) { rf.updateBefore = resting; resting = null }
+  }
+  const prime = (renderer, scene, camera) => {
+    const rf = near?.userData.image.reflector
+    if (!rf || !resting) return null
+    const draw = renderer.render
+    let job = null
+    renderer.render = (what, from) => { const { depth } = renderer; renderer.depth = true; try { job = renderer.compileAsync(what, from) } finally { renderer.depth = depth } }
+    try { resting.call(rf, { scene, camera, renderer, material: near }) } finally { renderer.render = draw }
+    return job
+  }
+  return { twin, group, update: (...a) => { update(...a); const s = sheets.find((v) => a[0] >= v.from && a[0] < v.to) ?? sheets[0]; nowAt = s.y * a[2] }, level: () => nowAt, watch, lit, hush, stir, glass, rehearse, mirror, prime, parts: { near, still, far } }
 }

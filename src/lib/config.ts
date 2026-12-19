@@ -11,6 +11,8 @@ export const SITE_URL = "https://www.bridgeup.app";
 export const APP_STORE_ID = "6557082394";
 export const APP_STORE_URL = `https://apps.apple.com/ca/app/bridge-up/id${APP_STORE_ID}`;
 
+export const ANDROID_BETA_URL = "https://groups.google.com/g/bridgeup-android-beta/about";
+
 // The St. Lawrence Seaway Management Corporation's contact page (its feedback form has a
 // "Bridges" subject covering both Niagara/Welland and the Montréal South Shore). Bridge Up
 // doesn't operate any bridge, so bridge/infrastructure reports are pointed here instead of

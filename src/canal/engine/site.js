@@ -94,11 +94,34 @@ if ('IntersectionObserver' in window) {
   const soon = new IntersectionObserver((list) => { for (const e of list) if (e.isIntersecting) { e.target.loading = 'eager'; soon.unobserve(e.target) } }, { rootMargin: '200% 0px' })
   for (const im of all('.shot img[loading=lazy]')) soon.observe(im)
 }
+const quiet = new Promise((done) => {
+  const idle = () => (window.requestIdleCallback ?? setTimeout)(() => done(), { timeout: 3000 })
+  const lifted = () => !document.body.classList.contains('loading')
+  const ready = () => { if (lifted()) return idle(); const watch = new MutationObserver(() => { if (lifted()) { watch.disconnect(); idle() } }); watch.observe(document.body, { attributes: true, attributeFilter: ['class'] }) }
+  if (document.readyState === 'complete') ready(); else addEventListener('load', ready, { once: true })
+})
 for (const scenery of all('.shot')) {
-  const films = all('video', scenery), calm = matchMedia('(prefers-reduced-motion: reduce)'); let seen = false
+  const films = all('video', scenery), calm = matchMedia('(prefers-reduced-motion: reduce)'); let seen = false, near = false, calmPage = false
   if (!films.length) continue
-  const run = () => { for (const v of films) { const on = seen && !calm.matches && v.dataset.l === document.body.dataset.light; if (on && v.paused) v.play().catch(() => {}); else if (!on && !v.paused) v.pause() } }
+  const fetchFilm = (v) => {
+    if (v.dataset.got) return
+    v.dataset.got = '1'
+    const show = () => { if (!v.classList.contains('ready')) { v.classList.add('ready'); run() } }
+    v.addEventListener('canplaythrough', show, { once: true })
+    v.addEventListener('loadeddata', () => setTimeout(show, 4000), { once: true })
+    v.preload = 'auto'; v.load()
+  }
+  const run = () => {
+    for (const v of films) {
+      const mine = v.dataset.l === document.body.dataset.light && !calm.matches
+      if (mine && near && calmPage) fetchFilm(v)
+      const on = seen && mine && !!v.dataset.got
+      if (on && v.paused) v.play().catch(() => {}); else if (!on && !v.paused) v.pause()
+    }
+  }
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; run() }, { rootMargin: '120px 0px' }).observe(scenery)
+  new IntersectionObserver(([e]) => { if (e.isIntersecting) { near = true; run() } }, { rootMargin: '200% 0px' }).observe(scenery)
+  quiet.then(() => { calmPage = true; run() })
   onLight(run); calm.addEventListener('change', run)
 }
 for (const kit of all('.kit[data-turn]')) turntable(kit, onLight)
@@ -164,7 +187,7 @@ const under = reel && document.body.classList.contains('mapless') ? $('#now') : 
 const moved = () => document.body.classList.toggle('moved', scrollY > (under ? Math.max(30, under.offsetTop - 84) : reel ? reel.offsetHeight - 90 : 30)); addEventListener('scroll', moved, { passive: true }); moved()
 const marks = all('.toc a')
 if (marks.length) { const seen = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && marks.forEach((a) => a.classList.toggle('on', a.hash === `#${e.target.id}`))), { rootMargin: '-12% 0px -76%' }); all('.prose h2').forEach((h) => seen.observe(h)) }
-if (!document.body.classList.contains('has-stage')) startLight()
+if (!document.body.classList.contains('has-stage') || document.body.classList.contains('pictured')) startLight()
 onLight(draw); onFeed(draw)
 if (!document.body.classList.contains('has-stage')) startFeed() // the stage starts it otherwise
 setInterval(draw, 15000)
@@ -174,6 +197,19 @@ if (menu && !('popover' in HTMLElement.prototype)) {
   menu.hidePopover = () => menu.classList.remove('open')
   document.addEventListener('click', (e) => { const b = e.target.closest?.('[popovertarget="menu"]'); if (b) menu.classList.toggle('open', b.getAttribute('popovertargetaction') !== 'hide' && !menu.classList.contains('open')) })
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') menu.hidePopover() })
+}
+
+const beta = $('#beta')
+if (beta) {
+  const native = 'command' in HTMLButtonElement.prototype
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest?.('[data-beta]')
+    if (!b) return
+    beta.dataset.at = b.dataset.beta
+    if (b.closest('#beta')) $('.beta-head', beta).focus()
+    else if (!native && !beta.open) beta.showModal()
+  })
+  beta.addEventListener('close', () => { beta.dataset.at = '1' })
 }
 
 document.addEventListener('click', (e) => { const a = e.target.closest?.('a[hreflang]'); if (a) document.cookie = `NEXT_LOCALE=${a.getAttribute('hreflang')}; path=/; max-age=31536000; samesite=lax` })

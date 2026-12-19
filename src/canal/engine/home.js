@@ -3,11 +3,11 @@ import { abs, dot, emissive, float, Fn, fract, hash, If, lights, max, mix, mrt, 
 import { bloom } from 'three/addons/tsl/display/BloomNode.js'
 import { BRIDGES, LOCKS, TOP, U_END, bankY, headAt, pose, uToS, waterY } from './canal.js'
 import { feed, inRecording, onFeed, startFeed } from './feed.js'
-import { air, cut, litBy, night, prepareKit, rise, shared, sight, smooth, swell } from './kit.js'
+import { air, cut, floods, litBy, night, prepareKit, rise, shared, sight, smooth, swell } from './kit.js'
 import { prepareWaves } from './waves.js'
 import { EDGE, FULL, LAKE, OUT, buildLand, groundY, winter } from './ground.js'
 import { breeze, buildWater } from './water.js'
-import { buildSky, cold, golden, murk, near_, paintAir, sea, sunDir } from './sky.js'
+import { buildSky, cold, edgeAt, freshSky, golden, murk, near_, paintAir, sea, sunDir } from './sky.js'
 import { beams } from './rays.js'
 import { buildSmoke } from './smoke.js'
 import { fetchForest, finerForest, skyTone, sunTone } from './forest.js'
@@ -30,12 +30,18 @@ import { avoidTransient } from './webkit.js'
 const $ = (s) => document.querySelector(s) ?? document.createElement('div') // a bridge's own page has the stage but not the map's panels
 const body = document.body, film = $('#film'), stage = $('#stage'), canvas = $('#view'), q = new URLSearchParams(location.search)
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches || q.has('still')
-const NARROW = matchMedia('(max-width: 820px)'), narrow = () => NARROW.matches
+const NARROW = matchMedia('(max-width: 820px)'), narrow = () => NARROW.matches, MAP = false
 const solo = body.dataset.bridge // a page about one bridge: the stage holds its opening shot and never becomes the map
 const held = solo || body.classList.contains('mapless'), lean = held && phone
 body.classList.toggle('still', still)
 const byId = Object.fromEntries(BRIDGES.map((b) => [b.id, b]))
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t
+const SPAN = 1700, FADE = [1250, 1600]
+const reachOf = (id) => [byId[id].u - SPAN, byId[id].u + SPAN]
+let landFor = null, moving = null, knowHero = null
+const heroKnown = new Promise((r) => (knowHero = r))
+const covers = (id) => !!landFor && Math.abs(byId[id].u - (landFor[0] + landFor[1]) / 2) < 150
+const aimEdge = (id) => { const q = pose(byId[id].u, 0, {}); edgeAt.value.set(q.x, q.z, FADE[0], FADE[1]) }
 
 // ---------------------------------------------------------------- light
 const LOOK = {
@@ -65,7 +71,7 @@ function makeSky(name, top, horizon, ground, glow) {
 }
 /** Steel and glass reflect a picture of the sky. Each light has one, painted once. While the light changes, one picture gives way to the other inside the materials, so nothing has to be repainted or rebuilt. */
 const pictures = {}, share = shared(0); let painter = null, skyA = null, skyB = null
-const picture = (name) => (pictures[name] ??= (() => { painter ??= new THREE.PMREMGenerator(renderer); tints.array.set(skies[name]); tints.needsUpdate = true; return painter.fromScene(orbScene, 0.02, 0.1, 100).texture })())
+const picture = (name) => (pictures[name] ??= (() => { painter ??= new THREE.PMREMGenerator(renderer); tints.array.set(skies[name]); tints.needsUpdate = true; const mrt = renderer.getMRT(), was = ahead; renderer.setMRT(null); ahead = false; try { return painter.fromScene(orbScene, 0.02, 0.1, 100).texture } finally { renderer.setMRT(mrt); ahead = was } })())
 const hours = ['day', 'golden', 'night']
 let hour = 0, moon = false
 function paintSky(value) {
@@ -79,8 +85,9 @@ function paintSky(value) {
 let land, water, sky, bridges, fleet, gulls, smoke, sample
 const sunX = uniform(new THREE.Vector3()).setGroup(renderGroup), sunY = uniform(new THREE.Vector3()).setGroup(renderGroup), sunMid = uniform(new THREE.Vector3()).setGroup(renderGroup)
 /** How much of the sun reaches a point. Close by, a map of everything that stands in its way. The Skyway is two kilometres long and far too big for that map, so its shadow is worked out: does a line from here to the sun pass through the deck, or through one of its piers? */
+let sunShadow = null
 function shaded() {
-  const near = shadow(key)
+  const near = (sunShadow = shadow(key))
   return Fn(() => {
     const p = positionWorld, d = p.sub(sunMid), rim = max(abs(dot(d, sunX)), abs(dot(d, sunY))), map = mix(near, float(1), smoothstep(0.86, 0.985, rim)).toVar()
     const out = skywayAt.w.mul(cut.lessThan(0.02).select(1, 0)).toVar()
@@ -106,10 +113,13 @@ async function build() {
   makeSky('day', '#9fc0dc', '#f3f5f5', '#c9c6bd', '#ffffff'); makeSky('golden', '#8c9cc2', '#ffd9ac', '#b79c84', '#fff0d0'); makeSky('night', '#111f2e', '#31475c', '#0c151d', '#5f7f9f')
 
   await prepareKit(breathe); await breathe(); await prepareWaves(breathe); await breathe()
-  land = await buildLand(scene, { light: phone, breathe }); await breathe(); water = buildWater(scene, { reflections: !phone || q.has('mirror') }); await breathe()
-  sky = buildSky(scene, !winter); bridges = buildBridges(scene, lean ? { far: 2700 } : {}); await breathe(); fleet = buildShips(scene, lean ? { near: 1500 } : {}); gulls = buildGulls(scene); smoke = buildSmoke(scene); sample = buildSample(scene, { bridges, fleet, water, land }); await breathe()
+  await heroKnown
+  if (!lean) { fetchSpan(byId[hero].model); for (const name of FIRST) model(`props/${name}`); if (!q.has('fine')) fetchForest(phone, !winter) }
+  for (let id = null; id !== hero;) { id = hero; land?.dispose(); land = await buildLand(scene, { light: phone, breathe, window: reachOf(id) }); landFor = reachOf(id); aimEdge(id) }
+  await breathe(); water = buildWater(scene, { reflections: !phone || q.has('mirror') }); await breathe()
+  sky = buildSky(scene, !winter); bridges = buildBridges(scene, { far: lean ? 2700 : SPAN + 300 }); bridges.limit(landFor); await breathe(); fleet = buildShips(scene, { near: lean ? 1500 : SPAN }); gulls = buildGulls(scene); smoke = buildSmoke(scene); sample = buildSample(scene, { bridges, fleet, water, land }); await breathe()
   key.shadow.shadowNode = shaded()
-  water.lit([key, hemi, ...bridges.rig.slice(0, 2)]); litBy(lights([key, hemi])); cold.value = winter ? 1 : 0
+  water.lit([key, hemi, floods(2)], bridges.rig.slice(0, 2)); litBy(lights([key, hemi])); cold.value = winter ? 1 : 0
   water.watch(camera, renderer)
   const sp = (scenePass = pass(scene, camera, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }))
   sp.setMRT(mrt({ output, emissive: vec4(emissive.mul(0.2), softness()) })) // beside the picture: its lamps, and how far out of focus each point is
@@ -342,14 +352,13 @@ function story(b) {
   const hero = heroFrame(b), map = whole(), s = narrow() ? 1.5 : 1
   const from = yawOf(hero); let last = yawOf(map); while (last - from > 180) last -= 360; while (last - from < -180) last += 360
   const key = (dist, turn, wp, near) => ({ u: b.u, x: 0, y: hero.y, dist, near, sx: 0, sy: 0, turn, wp }) // `turn`: how much of the one slow turn out to the map is done, the short way round from either side
-  const first = key(0, 0.04, -5, 0.92), close = key(0, 0.1, -10.5, 0.84), over = key(Math.max(hero.dist * 1.3, 320 * s), 0.18, -19.5), beyond = key(1150 * s, 0.34, -24.5), back = key(map.dist * 0.28, 0.65, -27)
-  const end = { ...map, turn: 1, wp: pitchOf(map) }, ladder = [first, close, over, beyond, back]
+  const first = key(0, 0.04, -5, 0.92), close = key(0, 0.1, -10.5, 0.84), over = key(Math.max(hero.dist * 1.3, 320 * s), 0.18, -19.5), end = key(1150 * s, 0.34, -24.5), ladder = [first, close, over]
+  end.sx = hero.sx; end.sy = hero.sy; end.az = lerp(from, last, end.turn) + 180 - headOf(end.u, end.dist) / D - lensX(end.sx); end.el = lensY(end.sy) - end.wp
   ladder.forEach((k, i) => { k.wp = clamp(k.wp, end.wp + (ladder.length - i) * 0.6, (i ? ladder[i - 1].wp : pitchOf(hero)) - 0.6) })
   for (const [k, by] of (heroCam.above = [[first, 3], [close, 6]])) { k.base = k.wp; k.wp = Math.min(k.wp, pitchOf(hero) - by) }
-  return Object.assign([[0, hero], [0.11, first], [0.23, close], [0.34, over], [0.5, beyond], [CUT[0], back], [MAP_AT, end], [1, end]], { bridge: b, end: standing(b, end), last })
+  return Object.assign([[0, hero], [0.22, first], [0.46, close], [0.68, over], [1, end]], { bridge: b, end: standing(b, end), last })
 }
-/** The land draws in to a clean block as the camera comes right back over the whole canal. */
-const CUT = [0.68, 0.88], MAP_AT = 0.92
+const CUT = [2, 3], MAP_AT = 1
 const lensX = (sx) => Math.atan(2 * sx * Math.tan((ANGLE / 2) * D) * (SW / SH)) / D, lensY = (sy) => Math.atan(2 * sy * Math.tan((ANGLE / 2) * D)) / D
 const yawOf = (k) => headOf(k.u, k.dist) / D + k.az - 180 + lensX(k.sx), pitchOf = (k) => lensY(k.sy) - k.el
 const grow = (dist = cam.dist) => { const t = clamp((Math.log(dist) - Math.log(1400)) / (Math.log(9000) - Math.log(1400)), 0, 1), e = t * t * (3 - 2 * t); return { k: 1 + e * 3.9, rise: 1 + e * 2.5 } }
@@ -419,7 +428,7 @@ const block = (own) => { // how far the land has become a block: by distance whe
   const t = own ? clamp((Math.log(cam.dist) - Math.log(1500)) / (Math.log(6400) - Math.log(1500)), 0, 1) : clamp((pp - CUT[0]) / (CUT[1] - CUT[0]), 0, 1)
   return t * t * (3 - 2 * t)
 }
-let clear = 1, lifted = 0, bearing = 0, settledIn = false, size = { k: 1, rise: 1 }, ratio = 1
+let clear = 1, lifted = 0, veiled = false, bearing = 0, settledIn = false, size = { k: 1, rise: 1 }, ratio = 1
 /** How finely to draw: every dot a Retina screen has. Only a very large external screen gets fewer, because its whole picture has to stay within what a laptop can do sixty times a second. */
 const finest = () => +q.get('dpr') || clamp(Math.sqrt(7.4e6 / (SW * SH)), 1, Math.min(devicePixelRatio < 1.5 && !phone ? 1.5 : devicePixelRatio, 2)) // ordinary screens get extra samples too: thin steel against a bright sky needs them
 ratio = finest()
@@ -575,7 +584,7 @@ function drawLabels(now) {
   const l_ = live(hero), named = new Set([...causes(l_).map((v) => v.mmsi), coming(byId[hero].s)?.v.mmsi].filter((m) => m && Math.abs((feed.boats.get(m)?.s ?? 1e9) - byId[hero].s) < 1200)) // the ships the card is talking about, if they are close enough to be seen
   for (const s of fleet.ships.values()) {
     if (s.id === DEMO_SHIP) continue
-    const g = s.group.position, id = `s${s.id}`, lit = hot === id, show = far ? lit : s.id !== follow && s.here > 0.6 && (atMap || (pp < 0.08 && named.has(s.id)))
+    const g = s.group.position, id = `s${s.id}`, lit = hot === id, show = far ? lit : s.id !== follow && s.here > 0.6 && (atMap || (pp < 0.16 && named.has(s.id)))
     if (show || tags.has(id)) place(tag(id, `${title(s.v.name)}<em>${doing(s)}</em>${lit && far ? '<i class="lens"></i>' : ''}`, `ship${lit ? ' hot' : ''}`, () => chooseShip(s.id)), g.x, g.y + (s.top + 3) * s.group.scale.x, g.z, taken, show, far ? 4 : 1, 'over', far ? [0] : [0, -26, 26, -52, 52])
   }
   if (atMap) for (const f of FLIGHTS) { const lit = hot === f.id; if (!lit && !tags.has(f.id)) continue; const q = pose(f.u, 0, P_); place(tag(f.id, `${f.name}<em>${f.rise}</em><i class="lens"></i>`, `ship${lit ? ' hot' : ''}`, () => choosePlace(f.id)), q.x, bankY(f.u) * size.rise + 6, q.z, taken, lit && far, 4) }
@@ -676,10 +685,33 @@ function setHero(id, glide) {
   if (!Object.hasOwn(byId, id)) return
   if (id !== hero) endDemo()
   hero = id; pick.value = id; track = story(byId[id])
+  if (ok && land && !covers(id)) { relocate(id).catch(fallback); drawAnswer(); return }
   if (glide && !focus && !exploring) fly(along(pp, {}), 2.2)
   drawAnswer()
   if (!lifted || failed) showPoster()
   if (ok) bridges.ready(id).catch(fallback)
+}
+async function relocate(id) {
+  const job = (moving = { id }), still_ = new Image()
+  still_.src = `/posters/${byId[id].slug}-${body.dataset.light}-${narrow() ? (solo ? 'tall' : 'phone') : 'wide'}.webp`
+  await still_.decode().catch(() => {})
+  if (moving !== job || !ok) return
+  poster.src = still_.src; await poster.decode().catch(() => {})
+  if (moving !== job || !ok) return
+  body.classList.add('moving')
+  await new Promise((r) => setTimeout(r, still ? 0 : 400))
+  if (moving !== job || !ok) return
+  await quietly(async () => {
+    const win = reachOf(id), next = await buildLand(scene, { light: phone, breathe, window: win })
+    if (moving !== job || !ok) return next.dispose()
+    land.dispose(); land = next; landFor = win; stats.land = land; aimEdge(id); bridges.limit(win); resend()
+    heroCam.snap = true; track = story(byId[id]); flight = null; Object.assign(cam, along(pp, {}))
+    await soon(Promise.allSettled([bridges.ready(id), land.dress(BRIDGES.indexOf(byId[id])), land.ready()]), 8000)
+    if (moving !== job || !ok || !lifted) return
+    await arrive()
+  }).catch(() => {})
+  if (moving !== job) return
+  heroCam.snap = false; moving = null; body.classList.remove('moving'); redraw()
 }
 const set = (el, html) => { if (el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html } }
 const shipLine = (c, bold = false) => {
@@ -738,6 +770,7 @@ function shipActivity(s, vessel) {
   return v.len ? tr('lengthActivity', { length: v.len, activity }) : activity
 }
 function drawCard() {
+  if (!MAP) return
   const el = $('#card'), s = follow && fleet.ships.get(follow)
   el.hidden = tour.on; if (tour.on) return // on the tour, the caption does the talking
   if (s) {
@@ -763,7 +796,7 @@ function drawCard() {
 $('#card').onclick = (e) => { const s = e.target.closest('[data-ship]'); if (s) chooseShip(+s.dataset.ship); const d = e.target.closest('[data-go]'); if (d) go(d.dataset.go); else if (e.target.closest('.close')) goWhole(); else if (e.target.closest('button.demo')) runTwin(focus) }
 $('#card').onpointerover = (e) => { const s = e.target.closest('[data-ship]'); if (s) point(`s${s.dataset.ship}`) }; $('#card').onpointerleave = () => point(null)
 function drawList() {
-  if (held) return
+  if (held || !MAP) return
   const river = $('#river')
   if (!river.childElementCount) river.innerHTML = BRIDGES.map((b) => `<button type="button" data-id="${b.id}"><img alt=""><div><span>${b.name}</span><small></small></div></button>`).join('')
   const rows = BRIDGES.map((b) => 5 + (b.u / U_END) * 90), gap = Math.min(12.6, 4800 / Math.max(300, river.clientHeight)) // true order and rough spacing, never closer than a row
@@ -806,7 +839,7 @@ body.classList.toggle('knows', knows)
 function step(d) { const i = focus ? BRIDGES.findIndex((b) => b.id === focus) : d > 0 ? -1 : BRIDGES.length; choose(BRIDGES[clamp(i + d, 0, BRIDGES.length - 1)].id) }
 
 // ---------------------------------------------------------------- the tour: once, if nobody has touched anything, the map shows what it can do
-const tour = { on: false, held: false, rate: 1, done: still || !!held || q.has('notour'), beats: [], i: 0, t: 0, idle: 0, over: false }
+const tour = { on: false, held: false, rate: 1, done: true, beats: [], i: 0, t: 0, idle: 0, over: false }
 const HOLD = 5
 function startTour() { tour.beats = itinerary((id) => live(id)?.status, [...fleet.ships.values()].filter((s) => s.id !== DEMO_SHIP), hero); tour.on = true; tour.held = tour.over = false; tour.i = -1; nextBeat() }
 function nextBeat() {
@@ -831,7 +864,7 @@ for (const el of [$('.list'), labels, $('#guide')]) { el.addEventListener('point
 /** One bar under the map: what you can do, or, on the tour, what you are looking at. */
 const LENS = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5M10.5 8v5M8 10.5h5"/></svg>'
 function drawGuide() {
-  if (held) return // a bridge's own page has no map
+  if (held || !MAP) return // a bridge's own page has no map
   const tell = $('#tell'), hand = matchMedia('(pointer: coarse)').matches, at = focus || follow || place_
   let html = ''
   if (tour.on) {
@@ -872,7 +905,6 @@ $('#nearer').onclick = () => { settle(); zoom(0.62) }; $('#further').onclick = (
 $('#river').onpointerover = (e) => { point(e.target.closest('button')?.dataset.id ?? null) }; $('#river').onpointerleave = () => point(null); $('#river').addEventListener('focusin', (e) => { point(e.target.closest('button')?.dataset.id ?? null) }); $('#river').addEventListener('focusout', () => point(null))
 $('#alerts').onclick = $('#river').onclick = (e) => { const b = e.target.closest('button'); if (b) choose(b.dataset.id) }
 $('#answer').onclick = (e) => { const d = e.target.closest('[data-go]'); if (d) return setHero(d.dataset.go, true); if (e.target.closest('.stop-it')) endDemo(); else if (e.target.closest('button.watch')) runTwin(hero) }
-addEventListener('popstate', () => { if (!held) explore(canalPage(), false) })
 addEventListener('keydown', (e) => {
   if (e.key === 'Escape') { if (demo.twin) leaveTwin(); else if (focus || follow || place_) { asked_(); goWhole() } else if (wanted) explore(false) }
   if (exploring && (e.key === 'ArrowDown' || e.key === 'ArrowUp') && e.target.tagName !== 'SELECT') { e.preventDefault(); step(e.key === 'ArrowDown' ? 1 : -1) }
@@ -1035,11 +1067,11 @@ function fallback(error) {
   failed = true; ok = false; navigation++; wanted = exploring = tour.on = false
   const id = focus ?? (!lifted && Object.hasOwn(byId, restore?.focus) ? restore.focus : hero)
   focus = follow = place_ = null; endDemo()
-  body.classList.remove('loading', 'at-map', 'past', 'focused', 'exploring', 'touring', 'chosen', 'ship-near')
+  moving = null; body.classList.remove('loading', 'moving', 'at-map', 'past', 'focused', 'exploring', 'touring', 'chosen', 'ship-near')
   body.classList.add('nogl'); labels.hidden = true
   if (dusk) { body.dataset.light = lightNow(); dusk = null }
   for (const el of tellers) el.style.removeProperty('--pp')
-  const link = document.querySelector(`.hero a[href="#map"], .hero .actions a[href="${href('/bridges/')}"]`) ?? document.createElement('a')
+  const link = document.querySelector(`.hero a[href="#bridges"], .hero .actions a[href="${href('/bridges/')}"]`) ?? document.createElement('a')
   link.href = href('/bridges/'); link.textContent = tr('openMap'); link.classList.remove('cue'); link.classList.add('line')
   if (!link.isConnected) $('.hero .more').append(link)
   setHero(id, false); redraw()
@@ -1085,6 +1117,7 @@ async function initScene() {
   const metadata = prepareFleet()
   await deadline(renderer.init(), 15000);
   if (failed) return
+  patient()
   renderer.backend.device?.lost?.then(lost)
   await build()
   if (failed) return
@@ -1092,7 +1125,6 @@ async function initScene() {
   await metadata
   if (failed) return
   ok = true; applyLight(); resize(); push()
-  if (canalPage()) explore(true, false)
   if (restore) {
     scrollTo({ top: restore.y, behavior: 'instant' }); measure()
     if (restore.exploring) explore(true, false)
@@ -1114,20 +1146,126 @@ async function begin() {
   update(0.016, performance.now())
   await soon(Promise.allSettled([fleet.ready(), land.ready()]), 4000)
   if (!ok) return
-  await deadline(warm(), 20000);
+  const quick = !still && !q.has('whole'), back = quick ? setAside() : null
+  await deadline(quick ? warmCore() : warm(), 20000);
   if (!ok) return
+  veiled = quick
   last = performance.now(); await renderer.setAnimationLoop(frame)
-  for (let i = 0; i < 3 && ok; i++) await new Promise(requestAnimationFrame)
+  if (!quick) for (let i = 0; i < 3 && ok; i++) await new Promise(requestAnimationFrame)
   if (!ok) return
   await soon(renderer.backend.device?.queue.onSubmittedWorkDone() ?? 0, 9000)
   if (!ok) return
-  body.classList.remove('loading'); lifted = performance.now(); manners.live = true; redraw()
+  lifted = performance.now(); ahead = true; manners.live = true; redraw()
+  const rest = quick ? soon(finish(back).catch(() => {}), 30000) : Promise.resolve()
+  if (quick) { addEventListener('scroll', unveilEarly, { passive: true }); rest.then(() => unveil()); unveilEarly() } else unveil()
   roll.ready(); if (phone && !held && !exploring && location.hash === '#map' && roll.long() && roll.atTop()) scrollTo({ top: mapTop(), behavior: 'instant' })
-  if ((!phone || q.has('fine')) && finest() > 1.15 && !navigator.connection?.saveData) setTimeout(() => (window.requestIdleCallback ?? setTimeout)(() => ok && finerForest(renderer, resend).catch(() => {}), { timeout: 4000 }), 3500) // twigs four times as fine, for a sharp screen
-  if (ok) setTimeout(() => stock().catch(fallback), 1500)
+  rest.then(() => {
+    if ((!phone || q.has('fine')) && finest() > 1.15 && !navigator.connection?.saveData) setTimeout(() => (window.requestIdleCallback ?? setTimeout)(() => ok && finerForest(renderer, resend).catch(() => {}), { timeout: 4000 }), 3500) // twigs four times as fine, for a sharp screen
+    if (ok) setTimeout(() => stock().catch(fallback), 1500)
+  })
+}
+function unveil(early = false) {
+  if (!ok) return
+  veiled = false; removeEventListener('scroll', unveilEarly)
+  if (early) body.classList.add('swift')
+  body.classList.remove('loading'); redraw()
+}
+const unveilEarly = () => { if (veiled && scrollY > 4) unveil(true) }
+/** On a first visit the houses, props, ships and the mirror in the water wait their turn, so the opening picture can move within a few seconds. They join it as their shaders are ready. */
+function setAside() {
+  const core = new Set(), keep = (o) => o?.traverse?.((x) => core.add(x)), moved = []
+  keep(water.group); keep(land.gates)
+  for (const b of bridges.list) for (const v of Object.values(b)) if (v?.isObject3D) keep(v)
+  land.group.traverse((x) => { if (/^(land|forest|tree shadows)$/.test(x.name)) keep(x) })
+  scene.traverse((x) => { if ((x.isMesh || x.isSprite || x.isPoints || x.isLine) && !core.has(x) && x.parent !== scene && x.renderOrder !== -100) { moved.push([x, x.layers.mask]); x.layers.set(31) } })
+  water.mirror(false)
+  return () => { for (const [x, mask] of moved) x.layers.mask = mask }
+}
+/** Prepare the shaders for what `look` sees, without waiting for them and without holding the renderer, so the picture can keep moving meanwhile. */
+let preparing = 0
+function prepare(look) {
+  const target = renderer.getRenderTarget(), mrt = renderer.getMRT(), { depth } = renderer
+  renderer.setRenderTarget(scenePass.renderTarget); renderer.setMRT(scenePass.getMRT()); renderer.depth = true
+  let job
+  try { job = renderer.compileAsync(scene, look) } finally { renderer.setRenderTarget(target); renderer.setMRT(mrt); renderer.depth = depth }
+  preparing++
+  return job.finally(() => { if (--preparing === 0) { renderer.setRenderTarget(null); renderer.setMRT(null) } })
+}
+/** One whole picture, with the renderer aimed where a picture expects it, whatever a preparation left behind. */
+function drawOnce() { renderer.setRenderTarget(null); renderer.setMRT(null); key.shadow.needsUpdate = true; paintAir(renderer, camera); pipeline.render() }
+let sink = null, ahead = false
+const spare = []
+function patient() {
+  const P = renderer._pipelines, get = P.getForRender
+  P.getForRender = (object, wait = null) => { if (spare.length > 64) spare.length = 0; return get.call(P, object, wait ?? sink ?? (ahead ? spare : null)) }
+}
+function draft(job) {
+  const jobs = []; sink = jobs
+  try { job() } finally { sink = null }
+  return Promise.allSettled(jobs)
+}
+const casts = (mask) => draft(() => { const sees = key.shadow.camera.layers.mask; key.shadow.camera.layers.mask = mask; try { sunShadow.updateShadow({ renderer, scene, camera }) } finally { key.shadow.camera.layers.mask = sees } })
+/** The first picture, from what it cannot do without. Every shader it needs is asked for at once and prepared side by side in the background: the scene's, and, from pictures drawn only for their shaders, the shadows', glow's and lens'. */
+async function warmCore() {
+  const at = { p, pp }, size = renderer.getDrawingBufferSize(new THREE.Vector2()), aside = []
+  p = pp = at.pp; settledIn = false; shade.due = true; update(0.016, performance.now(), at.pp)
+  scenePass.renderTarget.samples = scenePass.options.samples ?? renderer.samples; scenePass.setSize(size.width, size.height)
+  eager(true)
+  try {
+    const job = prepare(camera)
+    let done = false, post = null, shadows = null
+    job.catch(() => {}).finally(() => (done = true))
+    scene.traverse((x) => { if ((x.isMesh || x.isSprite || x.isPoints || x.isLine) && x.layers.test(camera.layers)) { aside.push([x, x.layers.mask]); x.layers.set(30) } })
+    try { post = draft(drawOnce) } catch {} finally { for (const [x, mask] of aside) x.layers.mask = mask }
+    while (ok && !done && !sunShadow?.shadowMap) await new Promise((r) => setTimeout(r, 4))
+    if (ok && sunShadow?.shadowMap) try { shadows = casts(key.shadow.camera.layers.mask) } catch {}
+    await Promise.allSettled([job, post, shadows])
+  } finally { eager(false) }
+  if (!ok) return
+  freshSky(); try { await draft(drawOnce) } catch {}
+  if (!ok) return
+  freshSky(); drawOnce()
+  p = at.p; pp = at.pp; settledIn = false; shade.due = true; update(0.016, performance.now())
+}
+let hush = 0
+async function quietly(job) {
+  if (hush++ === 0 && ok && lifted) await renderer.setAnimationLoop(null)
+  try { return await job() } finally { if (--hush === 0 && ok && lifted) { resetPace(); await renderer.setAnimationLoop(frame) } }
+}
+async function arrive() {
+  const at = { p, pp }, jobs = []
+  await renderer.setAnimationLoop(null)
+  water.mirror(false); eager(true)
+  try {
+    for (const x of new Set(held || still ? [at.pp] : [0, 1, at.pp])) {
+      if (!ok) return
+      p = pp = x; settledIn = false; shade.due = true; update(0.016, performance.now(), x)
+      jobs.push(prepare(camera))
+      if (sunShadow?.shadowMap) try { jobs.push(casts(key.shadow.camera.layers.mask)) } catch {}
+      const mirror = water.prime(renderer, scene, camera); if (mirror) jobs.push(mirror)
+    }
+    p = at.p; pp = at.pp; settledIn = false; shade.due = true; update(0.016, performance.now())
+    await Promise.allSettled(jobs)
+  } finally { eager(false); water.mirror(true) }
+  for (let i = 0; i < 2 && ok; i++) { freshSky(); try { await draft(drawOnce) } catch {} }
+  if (ok) { freshSky(); drawOnce() }
+}
+/** Then everything set aside, seen from the opening view and from the end of the fly-out by a camera nothing else uses, so nothing is drawn before it is ready. */
+async function finish(back) {
+  const at = { p, pp }, jobs = []
+  for (const x of new Set(held ? [at.pp] : [at.pp, 0, 1])) { if (!ok) return; p = pp = x; settledIn = false; update(0.016, performance.now(), x); const look = camera.clone(); look.layers.enable(31); jobs.push(prepare(look)) }
+  p = at.p; pp = at.pp; settledIn = false; update(0.016, performance.now())
+  if (sunShadow?.shadowMap) try { jobs.push(casts(key.shadow.camera.layers.mask | (1 << 31))) } catch {}
+  await Promise.allSettled(jobs)
+  if (!ok) return
+  back()
+  await water.prime(renderer, scene, camera)?.catch(() => {})
+  if (!ok) return
+  water.mirror(true)
+  if (veiled) drawOnce()
 }
 const frames = window.requestAnimationFrame
-const eager = (on) => { window.requestAnimationFrame = on ? (job) => { breathe().then(() => job(performance.now())); return 0 } : frames }
+const eager = (on) => { const once = new WeakSet(); window.requestAnimationFrame = on ? (job) => { if (once.has(job)) return frames.call(window, job); once.add(job); breathe().then(() => job(performance.now())); return 0 } : frames }
 async function prepared() {
   const { depth } = renderer
   eager(!lifted); renderer.depth = true
@@ -1137,7 +1275,7 @@ async function prepared() {
 }
 /** Draw the scene from every point the fly-out passes through, so that no shader, model or picture is met for the first time on the way. */
 async function warm() {
-  const at = { p, pp }, stops = held || still ? [0] : [0, 0.3, 0.5, 0.66, 1], until = performance.now() + 2600
+  const at = { p, pp }, stops = held || still ? [0] : [0, 1], until = performance.now() + 2600
   for (const x of [...stops, at.pp]) {
     if (!ok) return
     if (performance.now() > until && x !== at.pp) continue
@@ -1154,8 +1292,8 @@ const practised = (rec) => soon(Promise.all([sample.cast(rec), water.rehearse(re
 async function stock() {
   for (const name in skies) { await new Promise((r) => setTimeout(r, 300)); if (!ok) return; picture(name) }
   const order = [...BRIDGES].sort((a, b) => Math.abs(a.u - byId[hero].u) - Math.abs(b.u - byId[hero].u))
-  for (const b of held || phone ? order.slice(0, 1) : order) { if (!ok) return; await Promise.allSettled([bridges.ready(b.id), land.dress(BRIDGES.indexOf(b))]); await new Promise((r) => setTimeout(r, 250)) }
-  if (!held) for (const s of [...fleet.ships.values()].sort((a, b) => b.L - a.L).slice(0, 5)) { if (!ok) return; await fleet.detail(s, phone ? 1 : 2); await new Promise((r) => setTimeout(r, 250)) }
+  for (const b of order.slice(0, 1)) { if (!ok) return; await Promise.allSettled([bridges.ready(b.id), land.dress(BRIDGES.indexOf(b))]); await new Promise((r) => setTimeout(r, 250)) }
+  if (!held) for (const s of [...fleet.ships.values()].filter((s) => landFor && s.u > landFor[0] && s.u < landFor[1]).sort((a, b) => b.L - a.L).slice(0, 5)) { if (!ok) return; await fleet.detail(s, phone ? 1 : 2); await new Promise((r) => setTimeout(r, 250)) }
 }
 const stats = (window.__seaway = { fps: 0, rays, heroSides: (id) => { const b = byId[id], a = heroShot(b, false), c = heroShot(b, true); return { near: [a.hidden, outward(b, a.shot)], far: [c.hidden, outward(b, c.shot)], now: heroCam.far, status: live(id)?.status } }, shot: (o) => { heroCam.pin = { ...heroCam.pin, ...o }; track.slice(0, 1).forEach((k) => Object.assign(k[1], o)) } /* a staged photograph pins the camera, so the fit cannot ease it away */, look: (n, o) => { Object.assign(LOOK[n], o); body.dataset.light = n; if (ok) applyLight() }, haze: (v) => (clear = v), grain: (v) => (dust.value = v), square: () => (settledIn = false), calm: () => { feed.bridges.forEach((b) => Object.assign(b, { status: 'open', boats: [] })); feed.boats.clear(); push() }, say: (id, status) => { const b = feed.bridges.get(id); if (b) { Object.assign(b, { status }); const m = bridges.list.find((x) => x.id === id); m.first = true; push() } }, cam, feed, go, goShip, goWhole, renderer, scene, camera, runDemo, runTwin, sample, fleet, bridges, free, setHero, explore, land, water, pass: (v) => (p = pp = v), target: () => target, track: () => track, otherSide: () => { const b = byId[hero], s = heroShot(b, (heroCam.far = !heroCam.far)).shot; heroCam.since = performance.now(); heroCam.goal = s; Object.assign(heroCam.now, s); heroCam.v = {}; track = story(b); return heroCam.far }, path: (x) => {
   p = pp = x; flight = null; moveCamera(0, lifted / 1000, true)
@@ -1171,8 +1309,8 @@ function update(dt, now, at) {
     if (Math.abs(pp - told) > 0.0002) { told = pp; for (const el of tellers) el.style.setProperty('--pp', pp.toFixed(4)) }
     const atMap = exploring || (p > MAP_AT - 0.06 && pp > MAP_AT) // the panels arrive with the camera, not ahead of it
     if (demo.id && (demo.map ? !atMap || focus !== demo.id : atMap || p > 0.075)) endDemo()
-    body.classList.toggle('past', pp > 0.075 || exploring)
-    body.classList.toggle('focused', (pp > 0.09 || exploring) && cam.dist < 5200) // the land runs up under the menu, which then needs something behind it
+    body.classList.toggle('past', pp > 0.15 || exploring)
+    body.classList.toggle('focused', (pp > 0.18 || exploring) && cam.dist < 5200) // the land runs up under the menu, which then needs something behind it
     if (atMap !== body.classList.contains('at-map')) { body.classList.toggle('at-map', atMap); boxAt = 0; if (!atMap && (focus || follow || place_)) { focus = follow = place_ = null; tour.on = false; fly(along(p, {}), 1.6); redraw() } }
   }
   const s = follow && fleet.ships.get(follow)
@@ -1184,7 +1322,7 @@ function update(dt, now, at) {
   bridges.update(dt, now / 1000, cam.u, cam.dist, size.k, size.rise)
   fleet.update.rise = size.rise; fleet.update(dt, size.k, eye, { s: uToS(cam.u), u: cam.u, close: 1 - smooth(700, 1500, cam.dist), keep: follow, low: bridges.list.filter((b) => DOWN.has(b.status)) })
   land.focus(cam.u, cam.dist < 1300); land.work(dt, ships, size.k > 1.3, camera, cam.dist); water.update(cam.u, cam.dist, size.rise, ships, eye); sea.value = water.level()
-  const way_ = bridges.list.skyway; if (way_) skywayAt.value.w = (way_.visible = size.k < 1.6 && Math.abs(cam.u - way_.userData.u) < sight.value + cam.dist + 900) ? 1 : 0
+  const way_ = bridges.list.skyway; if (way_) skywayAt.value.w = (way_.visible = size.k < 1.6 && Math.abs(cam.u - way_.userData.u) < sight.value + cam.dist + 900 && !!landFor && way_.userData.u > landFor[0] && way_.userData.u < landFor[1]) ? 1 : 0
   if (at === undefined) body.classList.toggle('ship-near', cam.dist < 700 && ships.some(behindWords))
   const seen = ships.filter((s) => s.here > 0.5); gulls(dt, seen, cam.dist, body.dataset.light === 'night')
   const home_ = BRIDGES.reduce((a, b, i) => (Math.abs(b.u - cam.u) < Math.abs(BRIDGES[a].u - cam.u) ? i : a), 0); smoke.update(seen, cam.dist, Math.abs(BRIDGES[home_].u - cam.u) < 520 ? home_ : -1, land.homesAt)
@@ -1235,7 +1373,7 @@ function keepPace(gap, now) {
 function frame(stamp) {
   if (!ok) return
   try {
-    if (!seen || document.hidden || (held && sy > SH)) { if (last) resetPace(); return }
+    if (!seen || document.hidden || veiled || (held && sy > SH)) { if (last) resetPace(); return }
     const now = stamp ?? performance.now(), tick = now - pace.previous
     if (tick > 400 && pace.previous) resetPace()
     // Observe every animation callback, including ones we skip. Otherwise 60 Hz can look like 120 forever.
@@ -1266,7 +1404,10 @@ function drawFrame(dt, now) {
   update(dt, now)
   sample.hold() // a replay on the real bridge wins over the live state it was just given
   key.shadow.needsUpdate = shade.due || EVERY_SHADOW
-  paintAir(renderer, camera); pipeline.render(); drawLabels(now)
+  const target = renderer.getRenderTarget(), mrt = renderer.getMRT(), held_ = target !== null || mrt !== null
+  if (held_) { renderer.setRenderTarget(null); renderer.setMRT(null) }
+  try { paintAir(renderer, camera); pipeline.render() } finally { if (held_) { renderer.setRenderTarget(target); renderer.setMRT(mrt) } }
+  drawLabels(now)
   if (stats.shutter) { const done = stats.shutter; stats.shutter = null; canvas.toBlob(done, 'image/png') }
 }
 /** Open the page with ?fps to watch how smoothly it is drawing. */
@@ -1322,10 +1463,12 @@ whenLive((name) => { if (!(lifted && ok && seen && !document.hidden && stage.get
 const asked = solo ?? q.get('bridge')
 body.classList.add('hero-live')
 setHero(Object.hasOwn(byId, restore?.hero) ? restore.hero : BRIDGES.find((b) => b.slug === asked)?.id ?? feature(), false)
+if (asked || restore || saved) knowHero()
 onFeed(() => {
   if (!settled && feed.state !== 'loading') {
     settled = true
     if (!asked && !restore && !saved) setHero(feature(), false)
+    knowHero()
   }
   try { push() } catch (error) { fallback(error) }
   if (ok && settled && !started) begin().catch(fallback)
@@ -1333,5 +1476,5 @@ onFeed(() => {
 setInterval(redraw, 15000)
 new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (!seen) endDemo() }).observe(stage)
 startFeed()
-setTimeout(() => { settled = true; begin().catch(fallback) }, 2500)
+setTimeout(() => { settled = true; knowHero(); begin().catch(fallback) }, 2500)
 initScene().catch(fallback)

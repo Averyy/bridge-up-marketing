@@ -6,6 +6,7 @@ import { aboutPage } from "@/canal/pages";
 import { canalMeta } from "@/canal/meta";
 import { CanalShell } from "@/canal/CanalShell";
 import "@/canal/cssPlain";
+import { loadMessages } from "@/i18n/messages";
 
 export const revalidate = 86400;
 
@@ -13,7 +14,7 @@ type Props = { params: Promise<{ locale: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
-  const M = (await import(`../../../../messages/${locale}.json`)).default;
+  const M = await loadMessages(locale);
   return canalMeta({ locale, path: "/about", title: M.about.title, description: M.about.metaDescription });
 }
 

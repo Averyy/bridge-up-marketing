@@ -2,6 +2,7 @@ import {
   APP,
   APPLE,
   attr,
+  betaOpen,
   preview,
   COFFEE,
   CanalBridge,
@@ -20,10 +21,13 @@ import {
   ids,
   inRegion,
   look,
+  pricingFaq,
   regionName,
   row,
   shot,
+  supportFaq,
   still,
+  pictured,
   tile,
   typo,
   welland,
@@ -83,7 +87,7 @@ export function canalPage(c: Ctx) {
   const cut = H.cascade1.indexOf(L.cascadeSplit);
   const [c1, c1b] = cut > 0 ? [H.cascade1.slice(0, cut).trim(), H.cascade1.slice(cut)] : [H.cascade1, ""];
   return `<main id="main" class="info">
-<section class="opening short">${shot("welland", { style: "--at:64% 62%;--at-tall:55% 50%" })}<div class="say">${crumbs(c)}<h1${tight(L.canalH1)}>${L.canalH1}</h1><p class="lead" data-tally="${ids(W)}"></p></div></section>
+<section class="opening short">${shot("welland", { style: "--at:64% 62%;--at-tall:55% 50%" })}<div class="say">${crumbs(c)}<h1${tight(L.canalH1)}>${L.canalH1}</h1><p class="lead" data-tally="${ids(W)}"><span class="sk">${L.checkingLive}</span></p></div></section>
 <div class="sheet">
   <section class="band first"><div class="wrap"><div class="climb" tabindex="0" role="group" aria-label="${L.climbLabel}"><svg id="climb"></svg></div><ol class="course" id="line" aria-label="${L.courseLabel}"></ol>
     <div class="ends"><span>${L.lakeOntario}</span><span>${L.lakeErieHigher}</span></div>
@@ -143,7 +147,7 @@ export function bridgePage(c: Ctx, b: CanalBridge) {
         .map((s) => `<div class="also"><img class="sk" src="/icons/status.unknown-light.svg" alt=""><span><b>${s.label}</b> ${bar(L.skSpan)}</span></div>`)
         .join("")}<div class="facts">${b.spans ? "" : bar(L.skSince)}${bar(L.skConstruction)}<span>${fill(L.closuresAverage, { avg: b.avg })}</span></div>${foot}`;
   const open = b.pic
-    ? `<section class="stage-page"><div class="film" id="film"><div class="stage" id="stage">${still(b.slug)}<canvas id="view" aria-hidden="true"></canvas><div id="labels" aria-hidden="true"></div><section class="hero" id="hero"><div class="say">${head}<p class="pitch">${pitch}</p></div><div class="now" id="now"><div class="answer" id="answer" aria-live="polite">${checking}</div></div><div class="more"><div class="actions">${actions}</div></div></section></div></div></section>`
+    ? `<section class="stage-page"><div class="film" id="film"><div class="stage" id="stage">${pictured(b.slug, b.id)}<canvas id="view" aria-hidden="true"></canvas><div id="labels" aria-hidden="true"></div><section class="hero" id="hero"><div class="say">${head}<p class="pitch">${pitch}</p></div><div class="now" id="now"><div class="answer" id="answer" aria-live="polite">${checking}</div></div><div class="more"><div class="actions">${actions}</div></div></section></div></div></section>`
     : `<section class="opening charted${b.name.length > 14 ? " long" : ""}">${chart(c, b, true)}<div class="say">${head}<p class="lead">${pitch}</p></div><div class="now under"><div class="answer" data-answer="${b.id}" data-name="${b.name}" data-avg="${fill(
         L.closuresAverage,
         { avg: b.avg }
@@ -193,13 +197,13 @@ export function pricingPage(c: Ctx) {
   const { M } = c;
   const P = M.pricing;
   return `<main id="main">
-<section class="opening">${shot("pricing", { style: "--at:72% 50%" })}<div class="say"><h1${tight(P.heading + " " + P.headingHighlight)}>${P.heading}<br>${P.headingHighlight}</h1><p class="lead">${P.subheading}</p><div class="acts"><a class="solid" href="${APP}">${APPLE}${M.nav.getTheApp}</a></div></div>
+<section class="opening">${shot("pricing", { style: "--at:72% 50%" })}<div class="say"><h1${tight(P.heading + " " + P.headingHighlight)}>${P.heading}<br>${P.headingHighlight}</h1><p class="lead">${P.subheading}</p><div class="acts"><a class="solid ios" href="${APP}">${APPLE}${M.nav.getTheApp}</a>${betaOpen(c, "solid", c.L.beta.button)}</div></div>
   <div class="corner now price"><p class="sum"><b>${P.card.price.replace(/ /g, "\u00a0")}</b><span>${P.card.priceDescription}. ${P.card.description2}</span></p><ul>${Object.values(P.features)
     .map((f) => `<li>${f}</li>`)
     .join("")}</ul></div></section>
 <div class="sheet">
   <section class="band tint"><div class="wrap split"><h2 class="big rise">${P.support.heading}</h2><div class="rise"><p class="lead">${P.support.description}.</p><div class="acts"><a class="line" href="${COFFEE}" target="_blank" rel="noopener">${P.support.button}</a></div></div></div></section>
-  <section class="band"><div class="wrap split"><h2 class="big rise">${P.faq.heading}</h2>${faq(P.faq as unknown as Record<string, string>)}</div></section>
+  <section class="band"><div class="wrap split"><h2 class="big rise">${P.faq.heading}</h2>${faq(pricingFaq(c))}</div></section>
 </div>${closing(c)}</main>`;
 }
 
@@ -223,7 +227,7 @@ export function supportPage(c: Ctx) {
   return `<main id="main">
 <section class="opening short">${shot("support", { style: "--at:84% 58%" })}<div class="say"><h1${tight(U.heading)}>${U.heading}</h1><p class="lead">${U.contact.description}</p><div class="acts"><a class="solid" href="mailto:support@bridgeup.app">support@bridgeup.app</a></div></div></section>
 <div class="sheet">
-  <section class="band"><div class="wrap split"><h2 class="big rise">${U.faq.heading}</h2>${faq(U.faq as unknown as Record<string, string>)}</div></section>
+  <section class="band"><div class="wrap split"><h2 class="big rise">${U.faq.heading}</h2>${faq(supportFaq(c))}</div></section>
   <section class="band tint"><div class="wrap split"><h2 class="big rise">${L.notOperator}</h2><p class="lead rise">${c.seaway(U.contact.notice).replace(/<strong>.*?<\/strong> /, "")}</p></div></section>
   <section class="band"><div class="wrap split"><h2 class="big rise">${U.appInfo.heading}</h2><div class="defs rise"><div><b>${U.appInfo.appName}</b><span>Bridge Up</span></div><div><b>${U.appInfo.platform}</b><span>iOS 26+</span></div><div><b>${U.appInfo.developer}</b><span>Avery Levitt</span></div><div><b>${U.appInfo.contact}</b><span><a href="mailto:support@bridgeup.app">support@bridgeup.app</a></span></div></div></div></section>
 </div></main>`;
@@ -272,20 +276,13 @@ export function homePage(c: Ctx) {
       <section class="hero" id="hero">
         <div class="say"><h1>${L.heroH1.replace("<br>", " ")}</h1></div>
         <div class="now" id="now"><div class="pick"><label><span class="sr">${L.chooseBridge}</span><select id="pick"></select></label><button id="nearest" type="button">${L.nearMe}</button></div><div class="answer" id="answer" aria-live="polite"><div class="state"><img class="sk" src="/icons/status.unknown-light.svg" alt="" width="44" height="44"><strong class="sk">${L.checking}</strong></div><p class="range"><span class="sk" aria-hidden="true">${L.skSince}</span></p><div class="nowfoot" aria-hidden="true"><span class="when sk">${L.skUpdated}</span></div></div></div>
-        <div class="more"><div class="actions"><a class="solid" href="${APP}">${APPLE}${L.getFreeApp}</a><a class="cue" href="#map"><i aria-hidden="true"></i>${L.seeWholeCanal}</a></div><a class="slowly" href="${p("/bridges")}">${L.runningSlowly}</a></div>
-      </section>
-      <section class="deck" id="deck" aria-label="${L.deckLabel}">
-        <div class="list"><header><h2>${L.wellandCanal}</h2><p id="feedline" role="status"></p></header><div id="alerts"></div><div class="run"><span class="lake">${L.lakeOntario}</span><div id="river"></div><span class="lake">${L.lakeErie}</span></div><button id="explore" class="solid" type="button">${L.fullScreenMap}</button><a class="plainmap" href="${p("/bridges")}">${L.streetMapMore}</a></div>
-        <article class="card" id="card"></article>
-        <button id="roam" class="line small" type="button">${L.lookAround}</button>
-        <div class="guide controls" id="guide"><p id="tell" aria-hidden="true"></p><button id="play" type="button" hidden><i aria-hidden="true"></i><span>${L.playTour}</span></button><button id="whole" type="button" hidden>${L.wholeCanal}</button><button id="further" type="button" aria-label="${L.zoomOut}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button><button id="nearer" type="button" aria-label="${L.zoomIn}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button><button id="done" type="button">${L.done}</button></div>
+        <div class="more"><div class="actions"><a class="solid ios" href="${APP}">${APPLE}${L.getFreeApp}</a>${betaOpen(c, "solid", L.beta.button)}<a class="cue" href="#bridges"><i aria-hidden="true"></i>${L.seeEveryBridge}</a></div><a class="slowly" href="${p("/bridges")}">${L.runningSlowly}</a></div>
       </section>
     </div>
-    <div class="anchor" id="map"></div>
   </div>
-  <section class="crossings"><header><h2>${L.wellandCanal}</h2><p data-fresh role="status"><span class="sk">${M.liveEngine.connecting}</span></p></header>${crossings(c, L.wellandCanal, welland(c))}<header><h2>${L.nearMontreal}</h2></header>${crossings(c, L.nearMontreal, c.bridges.filter((b) => !b.no))}</section>
+  <section class="crossings" id="bridges"><div><header><h2>${L.wellandCanal}</h2><p data-fresh role="status"><span class="sk">${M.liveEngine.connecting}</span></p></header>${crossings(c, L.wellandCanal, welland(c))}</div><div><header><h2>${L.nearMontreal}</h2></header>${crossings(c, L.nearMontreal, c.bridges.filter((b) => !b.no))}</div></section>
   <div class="sheet">
-    <section class="band before"><div class="wrap split"><div class="stay"><p class="pitch">${L.heroPitch}</p><h2 class="big rise">${F.smartTracking.rightBox.title}</h2><p class="lead rise">${L.predictionsLead}</p>
+    <section class="band before"><div class="wrap split"><div class="stay"><h2 class="big rise">${F.smartTracking.rightBox.title}</h2><p class="lead rise"><span class="pitch">${L.heroPitch}</span> ${L.pitchFree}</p>
       <div class="defs rise" style="margin-top:clamp(36px,4vw,60px)"><div><b>${L.defShutTitle}</b><span>${L.defShutBody}</span></div><div><b>${L.defCloseTitle}</b><span>${L.defCloseBody}</span></div><div><b>${L.defShipTitle}</b><span>${L.defShipBody}</span></div></div></div>
       ${turningPhone(own("phone"), F.smartTracking.detailClosedAlt)}</div></section>
   </div>
@@ -300,14 +297,14 @@ export function homePage(c: Ctx) {
         (l) =>
           `<video data-l="${l}" muted loop playsinline disablepictureinpicture preload="none" aria-hidden="true"><source media="(min-width: 821px)" src="/shots/scene-glendale-${l}-large.av1.mp4" type='video/mp4; codecs="av01.0.12M.08"'><source media="(min-width: 821px)" src="/shots/scene-glendale-${l}-large.hevc.mp4" type='video/mp4; codecs="hvc1"'><source src="/shots/scene-glendale-${l}.av1.mp4" type='video/mp4; codecs="av01.0.08M.08"'><source src="/shots/scene-glendale-${l}.hevc.mp4" type='video/mp4; codecs="hvc1"'></video>`
       ).join("")}</div><div class="pushes">${note(warn, at(13, 2))}${note(closed, at(13, 24))}${note(L.pushOpen, at(13, 37))}</div><p class="eg">${L.exampleAlerts}</p></div></div></section>
-    <section class="band tint"><div class="wrap"><div class="split"><h2 class="big rise">${F.builtForDrivers.heading}</h2><p class="lead rise">${F.builtForDrivers.description}</p></div>${device(
+    <section class="band tint"><div class="wrap"><div class="split"><h2 class="big rise">${F.builtForDrivers.heading}</h2><p class="lead rise">${F.builtForDrivers.description}</p></div></div>${device(
       own("family3"),
       2400,
       1200,
       L.familyAlt,
-      { width: 3840, sizes: "min(92vw, 1320px)" }
+      { width: 3840, sizes: "min(100vw, 1840px)", small: 1200 }
     )}
-      <div class="three"><div class="rise"><b>${L.widgetsTitle}</b><p>${L.widgetsBody}</p></div><div class="rise"><b>${L.lockTitle}</b><p>${L.lockBody}</p></div><div class="rise"><b>${L.controlTitle}</b><p>${L.controlBody}</p></div></div></div></section>
+      <div class="wrap"><div class="three"><div class="rise"><b>${L.widgetsTitle}</b><p>${L.widgetsBody}</p></div><div class="rise"><b>${L.lockTitle}</b><p>${L.lockBody}</p></div><div class="rise"><b>${L.controlTitle}</b><p>${L.controlBody}</p></div></div></div></section>
     <section class="band"><div class="wrap"><div class="split" style="margin-bottom:clamp(36px,5vw,72px)"><h2 class="big rise">${F.coverageArea.heading}</h2><p class="lead rise">${L.builtFor}</p></div><div class="places">${REGION_PAGE_ORDER.map(
       (r) =>
         `<a class="rise" href="${p(`/bridges/${r}`)}"><b>${regionName(c, r)}</b><span data-tally="${ids(inRegion(c, r))}"><span class="sk">${L.checkingLive}</span></span></a>`

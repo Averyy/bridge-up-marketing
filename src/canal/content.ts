@@ -7,8 +7,9 @@ import { BRIDGE_CONTENT } from "@/content/bridges";
 import { REGION_META } from "@/content/regions";
 import { BRIDGE_SLUGS, REGION_PAGE_ORDER } from "@/lib/bridgeSlugs";
 import { fetchBridgeStatics, RawBridgeStatic, RawClosureDurations } from "@/lib/bridgeStats";
-import { APP_STORE_URL, SITE_URL, seawayContactUrl } from "@/lib/config";
+import { ANDROID_BETA_URL, APP_STORE_URL, SITE_URL, seawayContactUrl } from "@/lib/config";
 import { localePath as rawLocalePath, jsonLdHtml } from "@/lib/seo";
+import { loadMessages } from "@/i18n/messages";
 
 const localePath = (l: Locale, to: string) => rawLocalePath(l, to === "/" ? "" : to);
 
@@ -62,6 +63,7 @@ export interface Ctx {
   bridges: CanalBridge[];
   p: (path: string) => string;
   seaway: (s: string) => string;
+  beta: string;
 }
 
 export const fill = (s: string, v: Record<string, string | number | undefined>) =>
@@ -85,7 +87,7 @@ const typoDeep = <T,>(locale: Locale, v: T): T =>
       : v) as T;
 
 export async function canalContext(locale: Locale): Promise<Ctx> {
-  const M = typoDeep(locale, (await import(`../../messages/${locale}.json`)).default as Messages);
+  const M = typoDeep(locale, await loadMessages(locale));
   const L = M.live;
   const statics: Record<string, RawBridgeStatic> = await fetchBridgeStatics();
   const how = { bascule: L.howBascule, lift: L.howLift, double: L.howDouble };
@@ -131,7 +133,7 @@ export async function canalContext(locale: Locale): Promise<Ctx> {
   };
   const seaway = (s: string) =>
     s.replace(/<link>(.*?)<\/link>/, `<a href="${seawayContactUrl(locale)}" target="_blank" rel="noopener">$1</a>`);
-  return { locale, M, L, bridges, p, seaway };
+  return { locale, M, L, bridges, p, seaway, beta: ANDROID_BETA_URL };
 }
 
 export const inRegion = (c: Ctx, r: string) => c.bridges.filter((b) => b.region === r);
@@ -172,6 +174,12 @@ export const listing = (c: Ctx, name: string, to: string, items: CanalBridge[]) 
     })),
   },
 });
+
+export const supportFaq = (c: Ctx) =>
+  ({ ...c.M.support.faq, ...(c.beta ? { a7: c.L.beta.faqSupport } : {}) }) as unknown as Record<string, string>;
+
+export const pricingFaq = (c: Ctx) =>
+  ({ ...c.M.pricing.faq, ...(c.beta ? { a4: c.L.beta.faqPricing } : {}) }) as unknown as Record<string, string>;
 
 export const questions = (f: Record<string, string>) => ({
   "@type": "FAQPage",
@@ -214,6 +222,41 @@ const SUN: Record<string, string> = {
 
 export const APPLE =
   '<svg class="apple" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>';
+
+const GO = '<svg class="go" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12h16M13.5 5.5 20 12l-6.5 6.5"/></svg>';
+const OUT = '<svg class="go" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.5 17.5 17.5 6.5M8 6.5h9.5V16"/></svg>';
+const SHUT = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 5l14 14M19 5 5 19"/></svg>';
+
+export const betaOpen = (c: Ctx, cls: string, label: string, step = 1) =>
+  c.beta ? `<button class="${cls} droid" type="button" commandfor="beta" command="show-modal" data-beta="${step}">${label}</button>` : "";
+
+const betaArt = () =>
+  `<picture class="beta-art" aria-hidden="true"><source media="(min-aspect-ratio: 4/3) and (min-width: 900px)" srcset="/beta/passage-wide-1-1440.avif 1440w, /beta/passage-wide-1-2880.avif 2880w" sizes="100vw"><img src="/beta/passage-tall-1-1080.avif" srcset="/beta/passage-tall-1-720.avif 720w, /beta/passage-tall-1-1080.avif 1080w, /beta/passage-tall-1-1200.avif 1200w, /beta/passage-tall-1-1440.avif 1440w" sizes="106vw" alt="" loading="lazy" decoding="async"></picture>`;
+
+const betaSay = (c: Ctx, inPage: boolean) => {
+  const B = c.L.beta;
+  return `<h2 class="beta-title">${B.titleA}<br>${B.titleB}</h2><p class="beta-lead">${B.lead}</p><button class="beta-go" type="button"${
+    inPage ? ' commandfor="beta" command="show-modal"' : ""
+  } data-beta="2">${B.cta}${GO}</button><p class="beta-free">${B.free}</p>`;
+};
+
+const betaDialog = (c: Ctx) => {
+  if (!c.beta) return "";
+  const B = c.L.beta;
+  const steps = [
+    [B.step1, B.step1Body],
+    [B.step2, B.step2Body],
+    [B.step3, B.step3Body],
+  ];
+  return `<dialog id="beta" class="beta" aria-label="${attr(B.dialog)}" data-at="1">${betaArt()}<div class="beta-top"><span class="brand"><img src="/icons/BridgeUp-Logo-2-120.webp" alt="" width="34" height="34"><span>Bridge Up</span></span><form method="dialog"><button class="beta-x" aria-label="${attr(
+    B.close
+  )}">${SHUT}</button></form></div><div class="beta-ask">${betaSay(c, false)}</div><div class="beta-how"><div class="beta-sky">${betaArt()}</div><h2 class="beta-head" tabindex="-1">${B.joinTitle}</h2><ol>${steps
+    .map(([h, b]) => `<li><b>${h}</b><span>${b}</span></li>`)
+    .join("")}</ol><a class="beta-go" href="${attr(c.beta)}" target="_blank" rel="noopener">${B.join}${OUT}</a><p class="beta-free">${B.free}</p></div></dialog>`;
+};
+
+const betaEnd = (c: Ctx) =>
+  c.beta ? `<section class="opening beta-end droid">${betaArt()}<div class="beta-ask">${betaSay(c, true)}</div></section>` : "";
 
 const lights = (c: Ctx, id: boolean, words = false) => {
   const names: [string, string, string][] = [
@@ -269,9 +312,9 @@ export const header = (c: Ctx, pth: string) => {
   ${brand}
   <nav aria-label="${attr(L.navMain)}">${nav.map(([h, t]) => `<a href="${p(h)}"${here(pth, h) ? ' aria-current="page"' : ""}>${t}</a>`).join("")}</nav>
   <p class="stamp" data-stamp hidden></p>
-  <div class="tools">${lights(c, true)}<a class="solid small" href="${APP}">${APPLE}${M.nav.getTheApp}</a><button class="burger" type="button" popovertarget="menu" aria-label="${attr(M.nav.toggleMenu)}"><i></i><i></i></button></div>
+  <div class="tools">${lights(c, true)}<a class="solid small ios" href="${APP}">${APPLE}${M.nav.getTheApp}</a>${betaOpen(c, "solid small", L.beta.button)}<button class="burger" type="button" popovertarget="menu" aria-label="${attr(M.nav.toggleMenu)}"><i></i><i></i></button></div>
 </header>
-<div id="menu" popover aria-label="${attr(M.nav.toggleMenu)}">${brand}<button class="shut" type="button" popovertarget="menu" popovertargetaction="hide" aria-label="${attr(M.nav.closeMenu)}"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button><nav aria-label="${attr(L.navPhone)}">${phone.map(([h, t]) => `<a href="${p(h)}"${pth === h ? ' aria-current="page"' : ""}>${t}</a>`).join("")}</nav>${lights(c, false, true)}${languages(c, pth)}</div>`;
+<div id="menu" popover aria-label="${attr(M.nav.toggleMenu)}">${brand}<button class="shut" type="button" popovertarget="menu" popovertargetaction="hide" aria-label="${attr(M.nav.closeMenu)}"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button><nav aria-label="${attr(L.navPhone)}">${phone.map(([h, t]) => `<a href="${p(h)}"${pth === h ? ' aria-current="page"' : ""}>${t}</a>`).join("")}</nav>${lights(c, false, true)}${languages(c, pth)}</div>${betaDialog(c)}`;
 };
 
 export const footer = (c: Ctx, pth: string) => {
@@ -282,7 +325,7 @@ export const footer = (c: Ctx, pth: string) => {
   <svg class="foot-live" role="img" aria-label="${attr(L.footLiveLabel)}"></svg>
   <div class="foot-cols">
     <div><a class="brand" href="${p("/")}"><img src="/icons/BridgeUp-Logo-2-120.webp" alt="" width="34" height="34"><span>Bridge Up</span></a><p>${M.footer.brandDescription}</p></div>
-    <div><h2>${M.footer.product}</h2><ul><li><a href="${p("/bridges")}">${M.footer.map}</a></li><li><a href="${p("/bridges/list")}">${M.footer.bridges}</a></li><li><a href="${p("/bridges/welland-canal")}">${L.wellandCanal}</a></li><li><a href="${p("/pricing")}">${M.footer.pricing}</a></li><li><a href="${APP}">${M.footer.download}</a></li></ul></div>
+    <div><h2>${M.footer.product}</h2><ul><li><a href="${p("/bridges")}">${M.footer.map}</a></li><li><a href="${p("/bridges/list")}">${M.footer.bridges}</a></li><li><a href="${p("/bridges/welland-canal")}">${L.wellandCanal}</a></li><li><a href="${p("/pricing")}">${M.footer.pricing}</a></li><li class="ios"><a href="${APP}">${M.footer.download}</a></li>${c.beta ? `<li class="droid">${betaOpen(c, "link", L.beta.button)}</li>` : ""}</ul></div>
     <div><h2>${M.footer.more}</h2><ul><li><a href="${p("/about")}">${M.footer.about}</a></li><li><a href="${p("/support")}">${M.footer.support}</a></li><li><a href="${COFFEE}">${M.footer.buyMeCoffee}</a></li></ul></div>
     <div><h2>${M.footer.legal}</h2><ul><li><a href="${p("/privacy")}">${M.footer.privacyPolicy}</a></li><li><a href="${p("/terms")}">${M.footer.termsOfService}</a></li></ul>${languages(c, pth)}</div>
   </div>
@@ -320,7 +363,7 @@ const breakLast = (s: string) => {
 };
 
 export const closing = (c: Ctx) =>
-  `<section class="opening" style="position:relative;z-index:1">${shot("cross", { style: "--at:68% 50%" }).replace(
+  `${betaEnd(c)}<section class="opening${c.beta ? " ios" : ""}" style="position:relative;z-index:1">${shot("cross", { style: "--at:68% 50%" }).replace(
     /<\/div>$/,
     `${film("cross")}</div>`
   )}<div class="say"><h2 class="big grand">${breakLast(c.M.download.heading)}</h2><p class="lead">${c.M.download.description}</p><div class="acts"><a class="solid" href="${APP}">${APPLE}${c.M.hero.ctaButton}</a></div><p class="note" style="margin-top:18px">${c.M.download.requirements.replace(" • ", ". ")}</p></div></section>`;
@@ -335,6 +378,9 @@ export const crumbs = (c: Ctx, ...more: [string, string][]) =>
   )
     .map(([h, t]) => `<a href="${c.p(h)}">${t}</a>`)
     .join('<span aria-hidden="true">/</span>')}</nav>`;
+
+export const pictured = (slug: string, id: string) =>
+  `<img id="poster" alt="" aria-hidden="true" fetchpriority="high" decoding="async" sizes="100vw"><script>(function(p){if(/[?&]stage(&|=|$)/.test(location.search)){document.body.classList.replace('pictured','loading');return}var n=innerWidth<821,w=n?[780,1170,1290]:[1512,2268,3024,3840],e=window.__early,c;function set(s){var k=s+'-'+document.body.dataset.light+'-'+(n?'tall':'wide');p.dataset.key=k;p.srcset=w.map(function(x){return '/stills/${slug}-'+k+'-'+x+'-2.avif '+x+'w'}).join(', ')}function go(s){if(!p.dataset.key)set(s)}p.onload=function(){p.classList.add('up')};if(e&&e.bridges){c=e.bridges.then(function(r){r.clone().json().then(function(d){var l=d&&d.bridges&&d.bridges[${JSON.stringify(id)}];l=l&&l.live;go(l&&l.last_updated&&/^(Closed|Closing|Opening)$/.test(l.status)?'up':'down')},function(){go('down')});return r});c.catch(function(){go('down')});e.bridges=c;setTimeout(function(){go('down')},700)}else go('down')})(document.getElementById('poster'))</script>`;
 
 export const still = (slug: string, tall = "tall", saved: Record<string, string> = {}) =>
   `<img id="poster" alt="" aria-hidden="true" fetchpriority="high" decoding="async"><script>(function(p,m){var s=null;try{s=m[localStorage.getItem('bridge')]}catch(e){}if(!/\\?.*noposter/.test(location.href)&&scrollY<40){p.onload=function(){p.classList.add('up')};p.src='/posters/'+(s||'${slug}')+'-'+document.body.dataset.light+'-'+(innerWidth<821?'${tall}':'wide')+'.webp'}})(document.getElementById('poster'),${JSON.stringify(saved)})</script>`;
@@ -381,9 +427,9 @@ export const faq = (f: Record<string, string>) =>
     )
     .join("")}</div>`;
 
-export const device = (name: string, w: number, h: number, alt: string, large?: { width: number; sizes: string }) =>
+export const device = (name: string, w: number, h: number, alt: string, large?: { width: number; sizes: string; small?: number }) =>
   `<div class="kit">${["day", "night"]
-    .map((l) => `<img data-d="${l}" src="/shots/${name}-${l}.avif"${large ? ` srcset="/shots/${name}-${l}.avif ${w}w, /shots/${name}-${l}-large.avif ${large.width}w" sizes="${large.sizes}"` : ""} width="${w}" height="${h}" alt="${attr(alt)}" loading="lazy" decoding="async">`)
+    .map((l) => `<img data-d="${l}" src="/shots/${name}-${l}.avif"${large ? ` srcset="${large.small ? `/shots/${name}-${l}-small.avif ${large.small}w, ` : ""}/shots/${name}-${l}.avif ${w}w, /shots/${name}-${l}-large.avif ${large.width}w" sizes="${large.sizes}"` : ""} width="${w}" height="${h}" alt="${attr(alt)}" loading="lazy" decoding="async">`)
     .join("")}</div>`;
 
 export const turningPhone = (name: string, alt: string) =>

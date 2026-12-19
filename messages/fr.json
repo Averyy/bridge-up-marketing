@@ -199,7 +199,7 @@
       "q3": "D'où proviennent les données de suivi des bateaux?",
       "a3": "Les données de suivi des bateaux proviennent de plusieurs sources. La source principale est une antenne AIS personnelle que j'opère dans la région de St. Catharines. Une couverture supplémentaire est fournie par <aishub>AISHub</aishub>, une base de données AIS communautaire. Cette fonctionnalité est nouvelle et les sources de données changent fréquemment. Si vous avez une installation AIS dans la région de Montréal et souhaitez contribuer des données, n'hésitez pas à me contacter!",
       "q4": "Supportez-vous Android?",
-      "a4": "Pas prévu pour l'instant. Bridge Up est axé sur l'écosystème Apple avec des apps natives pour iPhone, iPad, Mac et CarPlay."
+      "a4": "Une app Android est en préparation. Bridge Up a aujourd'hui des apps natives pour iPhone, iPad, Mac et CarPlay, et la carte en direct de ce site fonctionne sur n'importe quel appareil."
     }
   },
   "bridges": {
@@ -414,7 +414,7 @@
     "heroH1": "Votre pont<br>est-il ouvert ?",
     "chooseBridge": "Choisir un pont",
     "nearMe": "À proximité",
-    "heroPitch": "L'état des ponts et la position des navires en temps réel sur le canal Welland. Gratuit sur iPhone et CarPlay.",
+    "heroPitch": "L'état des ponts et la position des navires en temps réel sur le canal Welland, avec une prévision de réouverture pour chaque pont.",
     "getFreeApp": "Obtenir l'app gratuite",
     "seeWholeCanal": "Voir tout le canal",
     "runningSlowly": "C'est lent ? Passez au plan des rues",
@@ -428,7 +428,7 @@
     "zoomOut": "Zoom arrière",
     "zoomIn": "Zoom avant",
     "done": "Terminé",
-    "predictionsLead": "Pour prédire l'heure de réouverture, Bridge Up analyse jusqu'à 300 fermetures récentes par pont. Décidez si vous préférez attendre ou prendre un autre itinéraire.",
+    "pitchFree": "Gratuit sur iPhone et CarPlay.",
     "defShutTitle": "Combien de temps le pont restera fermé",
     "defShutBody": "Une fourchette en minutes, mise à jour en direct",
     "defCloseTitle": "Quand le pont est sur le point de fermer",
@@ -456,7 +456,28 @@
     "skSince": "Ouvert depuis 10 h 00",
     "skConstruction": "Aucune fermeture prévue pour travaux",
     "skSpan": "Devrait rouvrir dans 10 à 20 min",
-    "skUpdated": "En direct, mis à jour à l'instant"
+    "skUpdated": "En direct, mis à jour à l'instant",
+    "beta": {
+      "button": "Bêta Android",
+      "dialog": "Bêta Android de Bridge Up",
+      "close": "Fermer",
+      "titleA": "Place",
+      "titleB": "à Android.",
+      "lead": "Vous traversez ces ponts? Testez les alertes en direct sur votre trajet habituel pendant 14 jours.",
+      "cta": "Rejoindre la bêta Android",
+      "free": "Gratuit au Canada et aux États-Unis",
+      "joinTitle": "Rejoindre la bêta Android",
+      "step1": "Inscrivez-vous maintenant",
+      "step1Body": "Rejoignez notre groupe Google avec le compte que vous utilisez pour Google Play.",
+      "step2": "Quand le test commence",
+      "step2Body": "Suivez notre lien pour devenir testeur, puis installez l'app depuis Google Play.",
+      "step3": "Restez au moins 14 jours",
+      "step3Body": "Surveillez votre pont lors de vos trajets habituels. Dites-nous si une alerte arrive trop tard.",
+      "join": "Rejoindre le groupe Google",
+      "faqSupport": "Une app Android est en test. Pour rejoindre la bêta, ouvrez ce site sur votre téléphone Android et touchez Bêta Android en haut de la page. La carte en direct de ce site fonctionne dans n'importe quel navigateur, sur n'importe quel appareil, avec les mêmes données en temps réel que l'app.",
+      "faqPricing": "Une app Android est en test, gratuite comme l'app iPhone. Pour rejoindre la bêta, ouvrez ce site sur votre téléphone Android et touchez Bêta Android en haut de la page."
+    },
+    "seeEveryBridge": "Voir tous les ponts"
   },
   "liveEngine": {
     "it": "sélectionné",

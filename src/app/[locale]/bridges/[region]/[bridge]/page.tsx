@@ -11,6 +11,7 @@ import { canalMeta } from "@/canal/meta";
 import { CanalShell } from "@/canal/CanalShell";
 import { jsonLdHtml } from "@/lib/seo";
 import "@/canal/cssStage";
+import { loadMessages } from "@/i18n/messages";
 
 export const revalidate = 86400;
 
@@ -28,7 +29,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const apiId = getBridgeIdBySlug(region, bridge);
   const display = getRegionDisplay(region, locale as Locale);
   if (!apiId || !display) return {};
-  const M = (await import(`../../../../../../messages/${locale}.json`)).default;
+  const M = await loadMessages(locale);
   const ed = getBridgeEditorial(bridge, locale as Locale);
   const name = ed?.name ?? bridge;
   const titleName = ed?.aliasName ? `${name} (${ed.aliasName})` : name;
@@ -75,9 +76,9 @@ export default async function BridgePage({ params }: Props) {
       c={c}
       path={b.path}
       html={bridgePage(c, b)}
-      cls={b.pic ? "has-stage loading" : ""}
+      cls={b.pic ? "has-stage pictured" : ""}
       bridge={b.pic ? b.slug : undefined}
-      stage={b.pic}
+      early={b.pic}
       graph={jsonLdHtml(graph)}
     />
   );

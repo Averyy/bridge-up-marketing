@@ -8,6 +8,7 @@ export const sunDir = shared(new THREE.Vector3(0.5, 0.6, 0.4))
 export const sea = shared(0) // the level of the water in view
 export const near_ = shared(230) // how far off the air starts to show
 export const murk = shared(1) // how much haze there is: full close to the ground, none once the canal is a model on a table
+export const edgeAt = shared(new THREE.Vector4(0, 0, 0, 0))
 
 const disc = (near) => smoothstep(0.99992, 0.999982, near) // half a degree across, as it really is, with no edge the haze would not have softened
 /** Bright haze at the horizon, deeper above, with thin high cloud. */
@@ -68,6 +69,7 @@ export function paintAir(renderer, camera) {
   if (key !== skyKey || ++skyAge > 30) { skyKey = key; skyAge = 0; renderer.setRenderTarget(skyMap); skyQuad.render(renderer) }
   renderer.setRenderTarget(was)
 }
+export const freshSky = () => { skyKey = '' }
 
 /** What the air adds between the camera and a point, and how much: for things that darken what is behind them instead of covering it. */
 export const haze = { veil: null }
@@ -102,6 +104,8 @@ export function buildSky(scene, summer) {
   const veil = Fn(() => { // what the air adds, and how much of it there is
     const out = vec4(0).toVar()
     If(murk.greaterThan(0.002), () => { const mist = summer ? float(0) : mist_().toVar(), full = (summer ? thick.mul(smoothstep(0, 0.8, thick)) : thick.max(mist)).mul(murk).toVar(); If(full.greaterThan(0.002), () => { out.assign(vec4(tint.mul(night.mul(0.5).mul(mist).add(1)), full)) }) })
+    const rim = smoothstep(edgeAt.z, edgeAt.w, length(positionWorld.xz.sub(edgeAt.xy))).mul(edgeAt.w.greaterThan(1).select(float(1), float(0))).toVar()
+    If(rim.greaterThan(out.a), () => { out.assign(vec4(mix(tint, out.rgb, out.a.div(rim)), rim)) })
     return out
   })().toVar()
   scene.fogNode = fog(veil.rgb, veil.a); haze.veil = veil

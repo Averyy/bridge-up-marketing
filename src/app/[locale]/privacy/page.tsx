@@ -5,6 +5,7 @@ import { canalContext } from "@/canal/content";
 import { canalMeta } from "@/canal/meta";
 import { CanalShell } from "@/canal/CanalShell";
 import "@/canal/cssPlain";
+import { loadMessages } from "@/i18n/messages";
 
 type Props = { params: Promise<{ locale: string }> };
 
@@ -26,7 +27,7 @@ const TOC: [string, string][] = [
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
-  const M = (await import(`../../../../messages/${locale}.json`)).default;
+  const M = await loadMessages(locale);
   return canalMeta({ locale, path: "/privacy", title: M.legal.privacy.title, description: M.legal.privacy.metaDescription, englishOnly: true });
 }
 

@@ -39,6 +39,7 @@ export function crowd(src, list, all, material, { name, cast, lasting = false, m
 
 /** Something about a crowd has changed that the camera knows nothing of. */
 export const recount = () => { fresh = true }
+export const forget = (gone) => { for (let i = crowds.length - 1; i >= 0; i--) if (gone(crowds[i].mesh)) crowds.splice(i, 1); fresh = true }
 /** Design check: draw everything again, in view or not. */
 export const everything = { on: false }
 

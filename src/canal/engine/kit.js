@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu'
-import { Fn, If, Loop, attribute, uniform, uniformArray, mix, color, float, length, normalWorld, positionLocal, positionWorld, pow, renderGroup, texture, vec3 } from 'three/tsl'
+import { Fn, If, Loop, attribute, cameraViewMatrix, directPointLight, uniform, uniformArray, mix, color, float, length, normalWorld, positionLocal, positionView, positionWorld, pow, renderGroup, texture, vec3, vec4 } from 'three/tsl'
 import { SIZE, grain, rand } from './grain.js'
 
 /** A setting that everything reads. It goes to the graphics chip once a picture, instead of once for every object in it. */
@@ -33,6 +33,21 @@ export const floodlight = Fn(() => {
   })
   return sum.mul(1 / Math.PI).min(0.95) // bright snow under a lamp, but never so bright that it glows like one
 })
+class FloodsNode extends THREE.LightingNode {
+  static get type() { return 'FloodsNode' }
+  constructor(light = null) { super(); this.light = light }
+  getHash() { return this.light.uuid }
+  setup(builder) {
+    const from = builder.context.positionView || positionView
+    Loop(this.light.count, ({ i }) => {
+      const at = floodAt.element(i), by = floodOf.element(i)
+      builder.lightsNode.setupDirectLight(builder, this, directPointLight({ color: by.xyz, lightVector: cameraViewMatrix.mul(vec4(at.xyz, 1)).xyz.sub(from), cutoffDistance: at.w, decayExponent: by.w }))
+    })
+  }
+}
+class Floods extends THREE.Light { constructor(count) { super(0xffffff, 1); this.count = count; this.type = 'Floods' } }
+Floods.registerNode(FloodsNode)
+export const floods = (count) => new Floods(count)
 const simple = []
 let few = null
 /** Lit by the sun and the sky alone. Everything else that falls on it is worked out in the material itself. */
