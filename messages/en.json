@@ -88,6 +88,9 @@
     "constructionLonger": "Closed for construction (longer than scheduled)",
     "statusUnknown": "Bridge status is unknown or unavailable",
     "changedAt": "Changed {time}",
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "allDay": "all day",
     "checking": "Checking live status…"
   },
   "features": {

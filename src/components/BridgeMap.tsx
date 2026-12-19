@@ -4,7 +4,8 @@ import { useEffect, useRef, useState, useCallback } from "react";
 import mapboxgl from "mapbox-gl";
 import "mapbox-gl/dist/mapbox-gl.css";
 import { useData } from "@/lib/useData";
-import { Bridge, BridgePrediction, UpcomingClosure, FutureClosure, formatLastUpdated, getTranslatedStatusInfoText } from "@/lib/bridges";
+import { Bridge, BridgePrediction, UpcomingClosure, FutureClosure, getTranslatedStatusInfoText } from "@/lib/bridges";
+import { formatClosureRange, formatLastUpdated } from "@/lib/times";
 import { Vessel, formatSpeed, formatDimensions, formatVesselSource, AISHUB_ATTRIBUTION, isAisHubSource } from "@/lib/boats";
 import { useLocale, useTranslations } from "next-intl";
 import { BridgeStatusIcon, getStatusIconColor, getStatusIconSvg } from "@/components/ui/BridgeStatusIcon";
@@ -1664,7 +1665,7 @@ export default function BridgeMap({ focusedRegion, onRegionClear, onFail }: Brid
             <p className="font-semibold text-white text-sm">{selectedItem.name}</p>
             {/* Dynamic info text */}
             <p className="text-xs text-gray-300 mt-0.5">
-              {getTranslatedStatusInfoText(tStatus, selectedItem.status, selectedItem.prediction, selectedItem.lastUpdated, selectedItem.upcomingClosure)}
+              {getTranslatedStatusInfoText(tStatus, locale, selectedItem.status, selectedItem.prediction, selectedItem.lastUpdated, selectedItem.upcomingClosure)}
             </p>
             {/* Closures list */}
             {selectedItem.futureClosures.length > 0 && (
@@ -1673,7 +1674,7 @@ export default function BridgeMap({ focusedRegion, onRegionClear, onFail }: Brid
                 <ul>
                   {selectedItem.futureClosures.map((fc, idx) => (
                     <li key={idx} className="text-[10px] text-gray-500 leading-tight">
-                      {fc.formattedTimeRange}
+                      {formatClosureRange(tStatus, locale, fc.time, fc.endTime)}
                     </li>
                   ))}
                 </ul>
@@ -1683,7 +1684,7 @@ export default function BridgeMap({ focusedRegion, onRegionClear, onFail }: Brid
             <div className="flex items-center justify-between gap-2 mt-2 pt-2 border-t border-white/10">
               <span className="text-[10px] text-gray-500">{selectedItem.region}</span>
               <span className="text-[10px] text-gray-500">
-                {tStatus("changedAt", { time: formatLastUpdated(selectedItem.lastUpdated) })}
+                {tStatus("changedAt", { time: formatLastUpdated(selectedItem.lastUpdated, locale) })}
               </span>
             </div>
             <FloatingArrow

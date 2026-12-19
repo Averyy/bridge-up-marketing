@@ -1,5 +1,6 @@
 // Bridge API types and utilities
 import { API_BASE_URL } from "./config";
+import { formatLastUpdated, formatTime } from "@/lib/times";
 
 export interface BridgeCoordinates {
   lat: number;
@@ -33,7 +34,6 @@ export interface FutureClosure {
   type: string;
   time: string;
   endTime: string | null;
-  formattedTimeRange: string; // Human-readable time range (e.g., "Thu, Mar 5 8am – 4pm")
 }
 
 // Raw prediction from API (timestamps)
@@ -226,76 +226,6 @@ function formatClosureType(type: string): string {
   return type;
 }
 
-// Format time for display (e.g., "7:00am")
-function formatTimeShort(date: Date): string {
-  return date.toLocaleTimeString("en-US", {
-    hour: "numeric",
-    minute: "2-digit",
-    hour12: true,
-  }).replace(" ", "").toLowerCase();
-}
-
-// Check if a date is at midnight (00:00)
-function isMidnight(date: Date): boolean {
-  return date.getHours() === 0 && date.getMinutes() === 0;
-}
-
-// Check if a date is at end of day (23:59)
-function isEndOfDay(date: Date): boolean {
-  return date.getHours() === 23 && date.getMinutes() === 59;
-}
-
-// Format a future closure time range for display
-function formatFutureClosureTimeRange(startIso: string, endIso: string | null): string {
-  const start = new Date(startIso);
-  const now = new Date();
-  const isToday = start.toDateString() === now.toDateString();
-  const tomorrow = new Date(now);
-  tomorrow.setDate(tomorrow.getDate() + 1);
-  const isTomorrow = start.toDateString() === tomorrow.toDateString();
-
-  // Build the date prefix for start
-  let startDateStr: string;
-  if (isToday) {
-    startDateStr = "Today";
-  } else if (isTomorrow) {
-    startDateStr = "Tomorrow";
-  } else {
-    startDateStr = start.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
-  }
-
-  // If no end time, just show start with time
-  if (!endIso) {
-    return `${startDateStr} ${formatTimeShort(start)}`;
-  }
-
-  const end = new Date(endIso);
-  const sameDay = start.toDateString() === end.toDateString();
-  const isAllDay = isMidnight(start) && isEndOfDay(end);
-
-  if (isAllDay) {
-    // All-day event(s) - don't show times
-    if (sameDay) {
-      // Single all-day: "Thu, Mar 5 (all day)"
-      return `${startDateStr} (all day)`;
-    } else {
-      // Multi-day all-day: "Sat, Jan 10 – Fri, Feb 6 (all day)"
-      const endDateStr = end.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
-      return `${startDateStr} – ${endDateStr} (all day)`;
-    }
-  }
-
-  // Not all-day, show times
-  if (sameDay) {
-    // Same day: "Thu, Mar 5 8:00am – 4:00pm"
-    return `${startDateStr} ${formatTimeShort(start)} – ${formatTimeShort(end)}`;
-  } else {
-    // Different days: "Thu, Mar 5 8:00am – Fri, Mar 6 4:00pm"
-    const endDateStr = end.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
-    return `${startDateStr} ${formatTimeShort(start)} – ${endDateStr} ${formatTimeShort(end)}`;
-  }
-}
-
 // Parse all future closures from API (for display in popup)
 function parseFutureClosures(raw: RawUpcomingClosure[] | null): FutureClosure[] {
   if (!raw || raw.length === 0) return [];
@@ -321,7 +251,6 @@ function parseFutureClosures(raw: RawUpcomingClosure[] | null): FutureClosure[] 
       type: formatClosureType(closure.type),
       time: closure.time,
       endTime: closure.end_time,
-      formattedTimeRange: formatFutureClosureTimeRange(closure.time, closure.end_time),
     }));
 }
 
@@ -365,24 +294,6 @@ export async function fetchBridges(): Promise<Bridge[]> {
   return parseBridgesFromApi(data);
 }
 
-// Format last updated time for display
-export function formatLastUpdated(isoString: string): string {
-  const date = new Date(isoString);
-  const now = new Date();
-  const isToday = date.toDateString() === now.toDateString();
-
-  const timeStr = date.toLocaleTimeString("en-US", {
-    hour: "numeric",
-    minute: "2-digit",
-    hour12: true,
-  }).replace(" ", "").toLowerCase();
-
-  if (isToday) {
-    return timeStr;
-  }
-  return date.toLocaleDateString("en-US", { month: "short", day: "numeric" }) + " " + timeStr;
-}
-
 // Type for translation function (compatible with next-intl's useTranslations)
 type TranslationFn = (key: string, params?: Record<string, string | number>) => string;
 
@@ -398,6 +309,7 @@ function translateClosureType(t: TranslationFn, type: string): string {
 // Priority: upcomingClosure > prediction > fallback (matches iOS BridgeInfoGenerator)
 export function getTranslatedStatusInfoText(
   t: TranslationFn,
+  locale: string,
   status: string,
   prediction: BridgePrediction | null,
   lastUpdated?: string,
@@ -406,7 +318,7 @@ export function getTranslatedStatusInfoText(
   switch (status) {
     case "open":
       if (lastUpdated) {
-        return t("openedAt", { time: formatLastUpdated(lastUpdated) });
+        return t("openedAt", { time: formatLastUpdated(lastUpdated, locale) });
       }
       return t("open");
 
@@ -415,9 +327,7 @@ export function getTranslatedStatusInfoText(
       if (upcomingClosure) {
         const type = translateClosureType(t, upcomingClosure.type);
         if (upcomingClosure.isOverdue) {
-          const overdueTime = new Date(upcomingClosure.time);
-          const timeStr = overdueTime.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true }).toLowerCase();
-          return t("closingSoonForTypeOverdue", { type, time: timeStr });
+          return t("closingSoonForTypeOverdue", { type, time: formatTime(new Date(upcomingClosure.time), locale) });
         }
         // Never "in about 0m": the final minute reads 1 (as in the app)
         return t("closingSoonForTypeIn", { type, minutes: Math.max(1, upcomingClosure.minutesUntil) });
@@ -445,7 +355,7 @@ export function getTranslatedStatusInfoText(
       if (prediction?.opensIn) {
         if (prediction.opensIn.min === 0 && prediction.opensIn.max === 0) {
           if (lastUpdated) {
-            return t("closedLongerAt", { time: formatLastUpdated(lastUpdated) });
+            return t("closedLongerAt", { time: formatLastUpdated(lastUpdated, locale) });
           }
           return t("closedLonger");
         }
@@ -469,7 +379,7 @@ export function getTranslatedStatusInfoText(
         return t("closedOpensRange", { min: prediction.opensIn.min, max: prediction.opensIn.max });
       }
       if (lastUpdated) {
-        return t("closedLongerAt", { time: formatLastUpdated(lastUpdated) });
+        return t("closedLongerAt", { time: formatLastUpdated(lastUpdated, locale) });
       }
       return t("closedLonger");
 

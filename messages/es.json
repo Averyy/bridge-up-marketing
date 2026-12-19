@@ -88,6 +88,9 @@
     "constructionLonger": "Cerrado por obras (más de lo previsto)",
     "statusUnknown": "El estado del puente es desconocido o no disponible",
     "changedAt": "Cambió {time}",
+    "today": "Hoy",
+    "tomorrow": "Mañana",
+    "allDay": "todo el día",
     "checking": "Comprobando el estado en vivo…"
   },
   "features": {

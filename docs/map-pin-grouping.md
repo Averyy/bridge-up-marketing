@@ -1,6 +1,6 @@
 # Map pin grouping: how bridge pins combine
 
-**Status:** built on the website (local, not shipped yet), 2026-12-10. The iOS app has no
+**Status:** live on the website's street map (`/bridges`) since 2026-12-11 (commit 418359f). The iOS app has no
 grouping today. This doc is the reference for reviewing the behaviour and, if we want it, porting
 it to the app. All numbers below are what the website does now.
 

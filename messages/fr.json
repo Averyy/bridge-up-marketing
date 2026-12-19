@@ -88,6 +88,9 @@
     "constructionLonger": "Fermé pour travaux (plus long que prévu)",
     "statusUnknown": "L'état du pont est inconnu ou indisponible",
     "changedAt": "Changé {time}",
+    "today": "Aujourd'hui",
+    "tomorrow": "Demain",
+    "allDay": "toute la journée",
     "checking": "Vérification de l'état en direct…"
   },
   "features": {
