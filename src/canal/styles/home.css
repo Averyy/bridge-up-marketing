@@ -190,7 +190,7 @@ main.front .hero .cue::before { content: ""; position: absolute; z-index: -1; le
 @media (max-width: 820px), (max-height: 520px) {
   main.front .hero { padding: 0 14px calc(14px + env(safe-area-inset-bottom, 0px)); justify-content: flex-end }
   main.front .hero .say { position: absolute; top: 0; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%) }
-  main.front .now { width: 100%; margin: 0; padding: 7px 16px 15px; background: color-mix(in srgb, #f8fafb 80%, transparent) } [data-light=golden] main.front .now { background: color-mix(in srgb, #fff6ed 80%, transparent) } [data-light=night] main.front .now { background: color-mix(in srgb, #121b25 88%, transparent) }
+  main.front .now { width: 100%; margin: 0; padding: 7px 16px 15px; background: color-mix(in srgb, #f8fafb 80%, transparent); transform: translateY(calc(-1 * max(34px - env(safe-area-inset-bottom, 0px), 0px))) } [data-light=golden] main.front .now { background: color-mix(in srgb, #fff6ed 80%, transparent) } [data-light=night] main.front .now { background: color-mix(in srgb, #121b25 88%, transparent) }
   main.front .pick select { font-size: 16.5px } main.front .pick button { font-size: 15px }
   main.front .answer { margin-top: 4px; padding-top: 12px }
   main.front .state { gap: 11px; min-height: 38px } main.front .answer .state img { width: 36px; height: 36px; margin-left: -4px } main.front .hero .state strong { font-size: 28px; line-height: 32px }
@@ -205,8 +205,8 @@ main.front .hero .cue::before { content: ""; position: absolute; z-index: -1; le
 @media (max-width: 820px) { main.front :is(#poster, .melt) { object-position: 50% calc(50% - 93px + 23.25vw) } }
 @media (max-width: 820px), (pointer: coarse) { .has-stage:not([data-bridge]) .film:not(.long) { height: 100vh; height: 100svh } }
 .mapless .caption { display: none } .mapless .film { height: 100vh; height: 100svh }
-.crossings { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 40px; max-width: 1120px; margin: 0 auto; padding: clamp(40px, 6vh, 72px) var(--side) clamp(56px, 8vh, 96px) }
-@media (max-width: 820px) { .crossings { display: block; max-width: 648px; padding: 28px 14px 0 } .crossings > div + div { margin-top: 30px } }
+.crossings { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 40px; width: min(1320px, 100% - 2 * var(--side)); margin: 0 auto; padding: clamp(40px, 6vh, 72px) 0 clamp(56px, 8vh, 96px) }
+@media (max-width: 820px) { .crossings { display: block; width: auto; max-width: 648px; padding: 28px 14px 0 } .crossings > div + div { margin-top: 30px } }
 .crossings header { display: flex; align-items: baseline; flex-wrap: wrap; justify-content: space-between; gap: 4px 10px; margin: 0 4px 12px }
 .crossings h2 { font: 600 20px/24px var(--head); letter-spacing: -.03em }
 .crossings p { display: flex; align-items: center; gap: 8px; font: 14px/20px var(--ui); color: var(--soft) } .crossings p::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: currentColor } .crossings p.live::before { background: #30d158 } .crossings p.down::before { background: #b78a66 }
@@ -214,6 +214,7 @@ main.front .hero .cue::before { content: ""; position: absolute; z-index: -1; le
 .crossings nav a { position: relative; display: grid; grid-template-columns: 30px fit-content(64%) minmax(0, 1fr) 7px; align-items: center; gap: 10px; min-height: 52px; padding: 8px 16px 8px 12px; font: 600 16px/20px var(--ui); color: var(--ink); text-decoration: none; -webkit-tap-highlight-color: transparent }
 .crossings nav a + a::before { content: ""; position: absolute; inset: 0 16px auto 52px; height: 1px; background: var(--rule) }
 .crossings nav a::after { content: ""; width: 6px; height: 6px; border: solid var(--soft); border-width: 1.5px 1.5px 0 0; transform: rotate(45deg); opacity: .65 }
+@media (hover: hover) { .crossings nav a { transition: background-color .2s } .crossings nav a:hover { background: color-mix(in srgb, var(--blue) 5%, transparent); border-radius: 12px } .crossings nav a:first-child:hover { border-radius: 22px 22px 12px 12px } .crossings nav a:last-child:hover { border-radius: 12px 12px 22px 22px } .crossings nav a:hover::after { opacity: 1 } }
 .crossings nav a:active { background: color-mix(in srgb, var(--blue) 9%, transparent); border-radius: 12px } .crossings nav a:first-child:active { border-radius: 22px 22px 12px 12px } .crossings nav a:last-child:active { border-radius: 12px 12px 22px 22px }
 .crossings img { width: 30px; height: 30px; border-radius: 50% }
 .crossings small { font: 600 14px/18px var(--ui); color: var(--est); text-align: right; text-wrap: balance } .crossings :is([data-s=open], [data-s=unknown], :not([data-s])) > small { font-weight: 400; color: var(--soft) }

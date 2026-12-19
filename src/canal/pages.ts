@@ -280,8 +280,8 @@ export function homePage(c: Ctx) {
       </section>
     </div>
   </div>
-  <section class="crossings" id="bridges"><div><header><h2>${L.wellandCanal}</h2><p data-fresh role="status"><span class="sk">${M.liveEngine.connecting}</span></p></header>${crossings(c, L.wellandCanal, welland(c))}</div><div><header><h2>${L.nearMontreal}</h2></header>${crossings(c, L.nearMontreal, c.bridges.filter((b) => !b.no))}</div></section>
   <div class="sheet">
+  <section class="crossings" id="bridges"><div><header><h2>${L.wellandCanal}</h2><p data-fresh role="status"><span class="sk">${M.liveEngine.connecting}</span></p></header>${crossings(c, L.wellandCanal, welland(c))}</div><div><header><h2>${L.nearMontreal}</h2><p data-fresh><span class="sk">${M.liveEngine.connecting}</span></p></header>${crossings(c, L.nearMontreal, c.bridges.filter((b) => !b.no))}</div></section>
     <section class="band before"><div class="wrap split"><div class="stay"><h2 class="big rise">${F.smartTracking.rightBox.title}</h2><p class="lead rise"><span class="pitch">${L.heroPitch}</span> ${L.pitchFree}</p>
       <div class="defs rise" style="margin-top:clamp(36px,4vw,60px)"><div><b>${L.defShutTitle}</b><span>${L.defShutBody}</span></div><div><b>${L.defCloseTitle}</b><span>${L.defCloseBody}</span></div><div><b>${L.defShipTitle}</b><span>${L.defShipBody}</span></div></div></div>
       ${turningPhone(own("phone"), F.smartTracking.detailClosedAlt)}</div></section>
