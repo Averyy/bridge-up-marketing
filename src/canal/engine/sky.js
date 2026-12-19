@@ -74,7 +74,7 @@ export const freshSky = () => { skyKey = '' }
 /** What the air adds between the camera and a point, and how much: for things that darken what is behind them instead of covering it. */
 export const haze = { veil: null }
 export function buildSky(scene, summer) {
-  const m = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false, transparent: true, fog: false })
+  const m = new THREE.MeshBasicNodeMaterial({ lights: false, side: THREE.BackSide, depthWrite: false, transparent: true, fog: false })
   const ray = normalize(positionGeometry), starry = Fn(() => { // after dark, a few hundred stars, the way they thin out towards a town
     const sum = vec3(0).toVar()
     If(night.greaterThan(0.4), () => {
@@ -92,7 +92,7 @@ export function buildSky(scene, summer) {
   m.mrtNode = mrt({ emissive: vec4(color('#ffd9a0').mul(hot).add(vec3(1, 0.86, 0.66).mul(aura)), 0) }) // the sun itself is what blooms, and the sky is never out of focus
   const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), m)
   dome.layers.set(5); dome.renderOrder = -100; dome.frustumCulled = false; scene.add(dome) // seen by the camera only: the water mirrors a small picture of the sky
-  const under = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false, fog: false }); under.colorNode = m.colorNode // except when it lies perfectly still, and has to mirror every wisp of cloud
+  const under = new THREE.MeshBasicNodeMaterial({ lights: false, side: THREE.BackSide, depthWrite: false, fog: false }); under.colorNode = m.colorNode // except when it lies perfectly still, and has to mirror every wisp of cloud
   const below = new THREE.Mesh(dome.geometry, under); below.layers.set(4); below.renderOrder = -100; below.frustumCulled = false; scene.add(below)
   // aerial perspective: distance takes everything gently towards the colour of the sky behind it
   const off = positionWorld.sub(cameraPosition), far = length(off), low = exp(positionWorld.y.max(0).div(-420)), look = off.div(far)

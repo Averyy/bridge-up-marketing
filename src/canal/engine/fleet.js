@@ -61,7 +61,7 @@ export function buildShips(scene, { near = Infinity } = {}) {
   const ships = new Map(), paint = painted(null, { ship: true }) // one material for the whole fleet
   // seen from above the whole canal, a moving ship draws a pale V behind it
   const vee = new THREE.PlaneGeometry(1, 1); vee.rotateX(-Math.PI / 2)
-  const trail = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false, color: '#eaf6fa', polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }), back = uv().y.oneMinus(), side = abs(uv().x.sub(0.5)).mul(2), way = uniform(0).onObjectUpdate(({ object }) => object.userData.way ?? 0)
+  const trail = new THREE.MeshBasicNodeMaterial({ lights: false, transparent: true, depthWrite: false, fog: false, color: '#eaf6fa', polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }), back = uv().y.oneMinus(), side = abs(uv().x.sub(0.5)).mul(2), way = uniform(0).onObjectUpdate(({ object }) => object.userData.way ?? 0)
   trail.opacityNode = smoothstep(0.13, 0, abs(side.sub(back.mul(0.82).add(0.14)))).mul(0.75).add(smoothstep(0.3, 0, side).mul(0.5).mul(smoothstep(1, 0.1, back))).mul(smoothstep(1, 0.25, back)).mul(smoothstep(0, 0.03, back)).mul(way).mul(smoothstep(0.5, 0.95, cut)).mul(night.mul(-0.45).add(1)).mul(0.8)
   const available = (kind) => {
     const meta = META[kind]

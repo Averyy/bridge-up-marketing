@@ -1,14 +1,24 @@
 // Canal water. It is turbid and grey-green, as Lake Erie's is, with small wind ripples and a true mirror of the bridge and ship.
 // A ship this heavy and this slow makes almost no waves: it leaves a long, smooth, paler slick, and a little churn at the stern.
 import * as THREE from 'three/webgpu'
-import { Fn, If, Loop, abs, dFdx, dFdy, fwidth, int, lights, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, color, cos, dot, exp, float, length, log2, mat3, max, min, mix, normalize, positionView, positionWorld, pow, reflect, reflector, screenCoordinate, sin, smoothstep, sqrt, transformNormalToView, vec2, vec3, vec4 } from 'three/tsl'
+import { Fn, If, Loop, abs, dFdx, dFdy, fwidth, int, lights, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, color, cos, dot, exp, float, length, log2, mat3, max, min, mix, normalize, positionView, positionWorld, pow, reflect, reflector, screenCoordinate, sin, smoothstep, sqrt, transformNormalToView, vec2, vec3, vec4, uniform } from 'three/tsl'
 import { LOCK_LEN, POOLS, TOP, U_END, halfWidth, pose, pushWidth } from './canal.js'
 import { EDGE, FULL, LAKE, OUT } from './ground.js'
 import { cut, night, pushed, shared, sharedList, soft, themed } from './kit.js'
 import { cold, flipped, golden, skyMirrored, sunDir } from './sky.js'
 import { bubbles, waves } from './waves.js'
+import { queue } from './shaders.js'
 
 const SHIPS = 4
+const alike = (rf, outputs) => {
+  const draw = rf.updateBefore.bind(rf)
+  rf.updateBefore = (frame) => {
+    const { renderer: r } = frame, at = rf.getRenderTarget(rf.getVirtualCamera(frame.camera)), render = r.render
+    if (at.textures.length < 2) { const notes = at.texture.clone(); at.texture.name = 'output'; Object.assign(notes, { name: 'emissive', type: THREE.UnsignedByteType, generateMipmaps: false, minFilter: THREE.LinearFilter }); at.textures.push(notes) }
+    r.render = (...a) => { const was = r.getMRT(); r.setMRT(outputs); try { return render.apply(r, a) } finally { r.setMRT(was) } }
+    try { return draw(frame) } finally { r.render = render }
+  }
+}
 export const wakeAt = sharedList(Array.from({ length: SHIPS }, () => new THREE.Vector4(1e6, 0, 0, 0)), 'vec4') // x, z, then which way it points: sine and cosine
 export const wakeOf = sharedList(Array.from({ length: SHIPS }, () => new THREE.Vector4(1, 1, 0, 0)), 'vec4') // length, beam, how far its wake reaches, metres a second
 const lampAt = sharedList([new THREE.Vector4(), new THREE.Vector4()], 'vec4') // the two status floods, down at the water's edge
@@ -180,7 +190,7 @@ function surface(near, outer = false, glass = false) {
   m.specularIntensityNode = near ? wash.element(2).x.mul(night).oneMinus().mul(settled).mul(hush.oneMinus()) : settled // lying still, it has the sun itself in it, and no glitter
   m.setupEnvironment = () => null // it works out its own sky
   const haze = attribute('fade', 'float')
-  m.opacityNode = outer ? haze.mul(cut.mul(2.6).oneMinus().clamp(0, 1)) : mix(haze, float(1), cut)
+  m.opacityNode = near ? mix(haze, float(1), cut) : mix(mix(haze, float(1), cut), haze.mul(cut.mul(2.6).oneMinus().clamp(0, 1)), uniform(outer ? 1 : 0))
   return m
 }
 
@@ -256,15 +266,16 @@ export function buildWater(scene, { reflections = true } = {}) {
     scene.traverse((o) => { if (o.isMesh && o.layers.mask & WHOLE && !seen.has(o.material) && ![near, still].includes(o.material)) { seen.add(o.material); todo.push(o) } })
     for (const o of todo) {
       await new Promise((r) => setTimeout(r, 25))
-      const target = renderer.getRenderTarget(), mrt = renderer.getMRT(), shown = o.visible, back = () => { renderer.setRenderTarget(target); renderer.setMRT(mrt) }
-      o.visible = true; renderer.setRenderTarget(at); renderer.setMRT(null)
-      let ready; try { ready = renderer.compileAsync(o, deep, scene) } finally { back(); o.visible = shown }
-      await ready?.catch(() => {}); back() // when it finishes, a moment later, it aims the renderer at the mirror again
+      await queue(() => {
+        const target = renderer.getRenderTarget(), mrt = renderer.getMRT(), shown = o.visible
+        o.visible = true; renderer.setRenderTarget(at); renderer.setMRT(null)
+        try { return renderer.compileAsync(o, deep, scene) } finally { renderer.setRenderTarget(target); renderer.setMRT(mrt); o.visible = shown }
+      }).catch(() => {})
     }
     if (!glassy) put()
   }
   /** The mirror draws ships, bridges and the plain bank, and skips land, trees and houses. */
-  const watch = (camera, renderer) => {
+  const watch = (camera, renderer, outputs) => {
     deep = mirror_.getVirtualCamera(camera); deep.layers.mask = WHOLE
     glassPixels.onRenderUpdate((_, self) => renderer.getDrawingBufferSize(self.value))
     if (near) { eye = near.userData.image.reflector.getVirtualCamera(camera); eye.layers.mask = PLAIN }
@@ -272,6 +283,7 @@ export function buildWater(scene, { reflections = true } = {}) {
     if (!near) return
     reachK.onRenderUpdate(() => Math.max(1e-3, -eye.projectionMatrix.elements[14] * (renderer.coordinateSystem === THREE.WebGPUCoordinateSystem ? 1 : 0.5)))
     pixels.onRenderUpdate((_, self) => renderer.getDrawingBufferSize(self.value).multiplyScalar(near.userData.image.reflector.resolutionScale))
+    if (outputs) alike(near.userData.image.reflector, outputs)
   }
   /** Which lamps the water answers to. The white floods have no lamp you can see, so the water must not show them. */
   const lit = (list, shown) => { lamps = shown; for (const m of [near, still, far, outer]) if (m) m.lightsNode = lights(list) }

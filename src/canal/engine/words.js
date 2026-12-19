@@ -29,6 +29,20 @@ export function words(b, name = t('it')) {
     default: return unavailable(name)
   }
 }
+const folded = new Map()
+export function inLines(text) {
+  if (folded.has(text)) return folded.get(text)
+  const w = text.replace(/(\d) (h|à) (?=\d)/g, '$1\u00a0$2\u00a0').replace(/(\d) /g, '$1\u00a0').split(' '), n = Math.min(w.length, text.length > 42 ? 4 : text.length > 30 ? 3 : text.length > 14 ? 2 : 1)
+  let least = Infinity, best = text
+  const cut = (from, left, done) => {
+    if (left > 1) { for (let i = from + 1; i <= w.length - left + 1; i++) cut(i, left - 1, [...done, w.slice(from, i).join('\u00a0')]); return }
+    const all = [...done, w.slice(from).join('\u00a0')], most = Math.max(...all.map((x) => x.length))
+    if (most < least) { least = most; best = all.join(' ') }
+  }
+  cut(0, n, [])
+  if (folded.size > 200) folded.clear()
+  folded.set(text, best); return best
+}
 export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)
 /** A ship's name as people write it: Algoma Niagara, but CSL Welland, BBC Geneva and Sea Eagle II. */
 const KEEP = /^(CSL|BBC|MSC|CMA|CGM|AML|NACC|BBC|II|III|IV|VI|VII|VIII|IX|XI|XII)$/

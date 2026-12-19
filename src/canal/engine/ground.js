@@ -1,7 +1,7 @@
 // The land. Close up it runs on into haze. As the camera pulls back it becomes a clean block cut out of Niagara, like an
 // architect's model, and its sides grow down to show the rock the canal climbs over. Fields, trees, streets and houses are illustrative.
 import * as THREE from 'three/webgpu'
-import { abs, attribute, cameraPosition, cos, dFdx, dFdy, dot, exp, float, floor, Fn, fract, fwidth, hash, If, int, log2, max, min, mix, normalGeometry, normalize, normalLocal, positionGeometry, positionWorld, sin, smoothstep, step, transformNormalToView, uv, varying, vec2, vec3 } from 'three/tsl'
+import { abs, attribute, cameraPosition, cos, dFdx, dFdy, dot, exp, float, floor, Fn, fract, fwidth, hash, If, int, log2, max, min, mix, normalGeometry, normalize, normalLocal, positionGeometry, positionWorld, sin, smoothstep, step, transformNormalToView, uv, varying, vec2, vec3, uniform, instancedBufferAttribute } from 'three/tsl'
 import { BRIDGES, LOCKS, LOCK_LEN, POOLS, TOP, U_END, bankY, halfWidth, pose, pushWidth } from './canal.js'
 import { Geo, cut, fbm, mat, matt, night, noise, pushed, rand, rise, shared, sharedList, sight, smooth, soft, swell, themed } from './kit.js'
 import { settled } from './quiet.js'
@@ -229,7 +229,7 @@ function buildSides(us, group) {
     if (i && j) { const a1 = i * cols.length + j, b = a1 - 1, d = a1 - cols.length, e = d - 1; ix.push(a1, b, e, a1, e, d) }
   })
   const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(q.position, 3)); sg.setAttribute('at', new THREE.Float32BufferAttribute(q.at, 2)); sg.setIndex(ix)
-  const sm = new THREE.MeshBasicNodeMaterial({ fog: false, transparent: true, depthWrite: false, side: THREE.DoubleSide, color: '#000' }), at = attribute('at', 'vec2')
+  const sm = new THREE.MeshBasicNodeMaterial({ lights: false, fog: false, transparent: true, depthWrite: false, side: THREE.DoubleSide, color: '#000' }), at = attribute('at', 'vec2')
   const climb = at.x.div(U_END).clamp(0, 1), reach = climb.mul(260).add(150), box = (shift, soften) => {
     const dx = max(abs(at.x.sub(U_END / 2)).sub(U_END / 2 + LAKE - 60), 0), dz = max(abs(at.y.sub(shift)).sub(EDGE + 110), 0); return smoothstep(soften, 0, vec2(dx, dz).length()) }
   sm.opacityNode = box(reach.mul(0.6), reach.mul(1.25).add(160)).mul(0.13).add(box(float(40), float(150)).mul(0.13)).add(box(float(8), float(30)).mul(0.42).mul(smoothstep(0.86, 1, cut))).mul(smoothstep(0.35, 1, cut)).mul(mix(float(1), float(0.9), night))
@@ -240,7 +240,7 @@ function buildSides(us, group) {
   const strip = (u0, u1, y0, y1) => { const k = bar.position.length / 3; for (const [u, y] of [[u0, y0], [u1, y0], [u1, y1], [u0, y1]]) { const q = pose(u, FULL + EDGE + 2); bar.position.push(q.x, y, q.z); bar.push.push(-Math.cos(q.h) * OUT, Math.sin(q.h) * OUT) } bi.push(k, k + 1, k + 2, k, k + 2, k + 3) }
   strip(ru - 4, ru + 4, 0, TOP); strip(ru - 26, ru + 26, -0.6, 0.9); strip(ru - 26, ru + 26, TOP - 2.4, TOP - 0.9)
   const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(bar.position, 3)); bg.setAttribute('push', new THREE.Float32BufferAttribute(bar.push, 2)); bg.setIndex(bi)
-  const bm = new THREE.MeshBasicNodeMaterial({ fog: false, transparent: true, depthWrite: false, side: THREE.DoubleSide }); bm.positionNode = pushed(); bm.colorNode = themed('#ffffff', '#e6f1f8'); bm.opacityNode = smoothstep(0.85, 1, cut).mul(0.95)
+  const bm = new THREE.MeshBasicNodeMaterial({ lights: false, fog: false, transparent: true, depthWrite: false, side: THREE.DoubleSide }); bm.positionNode = pushed(); bm.colorNode = themed('#ffffff', '#e6f1f8'); bm.opacityNode = smoothstep(0.85, 1, cut).mul(0.95)
   const bo = new THREE.Mesh(bg, bm); bo.frustumCulled = false; bo.renderOrder = 3; engraved.add(bo)
   return { sides: m, shade, engraved, rise: { u: ru, lat: FULL + EDGE + 2, out: OUT } }
 }
@@ -249,11 +249,11 @@ function buildSides(us, group) {
 // so the whole country costs a few draws. Which of them are in the picture is worked out in crowd.js.
 /** The bridge whose full trees and houses are out. Their light stand-ins step aside. */
 const shownAt = shared(-99)
-const placed = (gain = 0.5, lift = 0) => Fn(() => {
+const placed = (gain = 0.5, lift = 0, by = uniform(gain)) => Fn(() => {
   const S = attribute('spot', 'vec4'), W = attribute('way', 'vec4'), size = floor(S.w).div(100), rank = fract(S.w), q = positionGeometry, n = normalGeometry, s = sin(W.w), c = cos(W.w)
   // when the camera pulls right back, fewer and bigger ones stand in for the crowd, the way a model maker would do it
   const gone = smoothstep(sight, sight.mul(0.82), S.xz.sub(cameraPosition.xz).length()).max(smoothstep(0.02, 0.3, cut)) // too far off, the air has swallowed them. Seen as a model there is no air.
-  const keep = mix(float(1.03), float(0.3), smoothstep(0.1, 1.9, swell)), here = step(0.5, abs(attribute('home', 'float').sub(shownAt))), grow = size.mul(swell.mul(gain).add(1)).mul(smoothstep(0, 0.06, keep.sub(rank))).mul(here).mul(gone)
+  const keep = mix(float(1.03), float(0.3), smoothstep(0.1, 1.9, swell)), here = step(0.5, abs(attribute('home', 'float').sub(shownAt))), grow = size.mul(swell.mul(by).add(1)).mul(smoothstep(0, 0.06, keep.sub(rank))).mul(here).mul(gone)
   normalLocal.assign(vec3(n.x.mul(c).add(n.z.mul(s)), n.y.mul(rise), n.z.mul(c).sub(n.x.mul(s))))
   return vec3(S.x.add(W.x.mul(swell)).add(q.x.mul(c).add(q.z.mul(s)).mul(grow)), settle(W.y, S.y).add(q.y.mul(grow).div(rise)).add(lift), S.z.add(W.z.mul(swell)).add(q.z.mul(c).sub(q.x.mul(s)).mul(grow)))
 })()
@@ -303,7 +303,7 @@ const FLAT = new THREE.PlaneGeometry(2, 2); FLAT.rotateX(-Math.PI / 2)
 let dark = null
 function contactShadow() {
   if (!dark) {
-    dark = new THREE.MeshBasicNodeMaterial({ fog: false, transparent: true, depthWrite: false, color: '#1a2a38', polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 })
+    dark = new THREE.MeshBasicNodeMaterial({ lights: false, fog: false, transparent: true, depthWrite: false, color: '#1a2a38', polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6 })
     dark.positionNode = placed(0.5, 0.16); dark.opacityNode = smoothstep(1, 0.1, uv().sub(0.5).length().mul(2)).mul(0.34).mul(swell.mul(1.4).oneMinus().clamp(0, 1))
   }
   return dark
@@ -312,7 +312,7 @@ function contactShadow() {
 const pools = new Map()
 function lightPool(id, strength, far, hex, quay) {
   if (!pools.has(id)) {
-    const m = new THREE.MeshBasicNodeMaterial({ fog: false, transparent: true, depthWrite: false, color: hex, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 })
+    const m = new THREE.MeshBasicNodeMaterial({ lights: false, fog: false, transparent: true, depthWrite: false, color: hex, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 })
     const W = attribute('way', 'vec4'), S = attribute('spot', 'vec4'), q = positionGeometry, away = vec2(W.x, W.z).normalize(), c = cos(W.w), k = sin(W.w), inland = vec2(q.x.mul(c).add(q.z.mul(k)), q.z.mul(c).sub(q.x.mul(k))).mul(floor(S.w).div(100)).dot(away), shore = attribute('home', 'float')
     const onLand = quay ? smoothstep(shore, shore.add(0.5), inland) : float(1)
     m.positionNode = placed(0.5, 0.22); m.opacityNode = smoothstep(1, 0, uv().sub(0.5).length().mul(2)).pow(2.1).mul(night).mul(onLand).mul(mix(float(strength), float(far), smoothstep(0.1, 1.9, swell)))
@@ -371,7 +371,7 @@ export async function buildLand(scene, { light = false, breathe = null, window: 
   const block = win ? { sides: {}, shade: {}, engraved: {}, rise: { u: U_END + LAKE - 70, lat: FULL + EDGE + 2, out: OUT } } : buildSides(us, group)
   group.traverse((o) => o.layers.set(1)) // layer 1 is never drawn in the mirror
   // what the mirror sees instead of the land: the canal walls and a strip of bank, in two flat colours
-  if (!kept.plain) { const plain = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide }), topside = attribute('topside', 'float'); plain.colorNode = mix(SNOW ? themed('#8b8981', '#2b3740') : themed('#716a5d', '#282f32'), SNOW ? themed('#ecece9', '#56636e') : tone('turf2'), topside).mul(mix(float(1.02), float(0.5), night)); kept.plain = plain }
+  if (!kept.plain) { const plain = new THREE.MeshBasicNodeMaterial({ lights: false, side: THREE.DoubleSide }), topside = attribute('topside', 'float'); plain.colorNode = mix(SNOW ? themed('#8b8981', '#2b3740') : themed('#716a5d', '#282f32'), SNOW ? themed('#ecece9', '#56636e') : tone('turf2'), topside).mul(mix(float(1.02), float(0.5), night)); kept.plain = plain }
   const { plain } = kept
   for (const side of [-1, 1]) {
     const a = { position: [], topside: [] }, ix = [], prof = [[-0.3, -34, 0], [-0.3, 0, 0], [0, 0, 1], [10, 0, 1], [60, 0, 1], [140, 0, 1]], W = prof.length
@@ -416,7 +416,8 @@ export async function buildLand(scene, { light = false, breathe = null, window: 
   const swing = (g, i) => { for (const [j, side] of [[0, -1], [1, 1]]) { const q = pose(g.u, side * halfWidth(g.u)), a = 0.3 + g.f * 1.24; hinge.position.set(q.x, g.low - 9, q.z); hinge.rotation.set(0, side > 0 ? q.h + a : q.h + Math.PI - a, 0); hinge.scale.set(halfWidth(g.u) / 12.2, (g.high + 3 - (g.low - 9)) / 17, 1); hinge.updateMatrix(); leaves.setMatrixAt(i * 2 + j, hinge.matrix) } g.at = g.f }
   if (gates.length) pending.push(model('props/gate_2').then(({ body }) => {
     if (group.userData.gone) return
-    leaves = new THREE.InstancedMesh(body, painted(steel), gates.length * 2); leaves.castShadow = leaves.receiveShadow = true; leaves.frustumCulled = false
+    const n = gates.length * 2, same = (v, size) => instancedBufferAttribute(new THREE.InstancedBufferAttribute(new Float32Array(n * size).fill(v), size))
+    leaves = new THREE.InstancedMesh(body, painted(steel, { tint: same(1, 3), brake: same(0, 1) }), n); leaves.castShadow = leaves.receiveShadow = true; leaves.frustumCulled = false
     gates.forEach(swing); group.add(leaves)
   }))
   const ajar = sharedList(gates.length ? gates.map(() => 0) : [0], 'float')

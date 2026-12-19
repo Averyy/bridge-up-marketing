@@ -25,7 +25,7 @@ export function crowd(src, list, all, material, { name, cast, lasting = false, m
   g.setIndex(src.index); g.setAttribute('spot', new THREE.InterleavedBufferAttribute(data, 4, 0)); g.setAttribute('way', new THREE.InterleavedBufferAttribute(data, 4, 4)); g.setAttribute('home', new THREE.InterleavedBufferAttribute(data, 1, 8)); g.instanceCount = 0
   if (!src.boundingSphere) src.computeBoundingSphere()
   const s = src.boundingSphere, mesh = settled(new THREE.Mesh(g, material)), cells = []
-  mesh.frustumCulled = false; mesh.visible = false; mesh.castShadow = cast; mesh.name = name
+  mesh.frustumCulled = false; mesh.visible = false; mesh.castShadow = cast; mesh.name = name; mesh.userData.soon = kind === 'pool' ? () => night.value > 0.25 : () => true
   for (let i = 0; i < n;) {
     let j = i, x = 0, y = 0, z = 0, wx = 0, wy = 0, wz = 0, r = 0; const k = square(list[i])
     while (j < n && square(list[j]) === k) { const o = j * WIDE; x += all[o]; y += all[o + 1]; z += all[o + 2]; wx += all[o + 4]; wy += all[o + 5]; wz += all[o + 6]; j++ }

@@ -3,7 +3,7 @@ import { uToS, U_END } from './canal.js'
 import { feed, onFeed, startFeed, inRecording } from './feed.js'
 import { onLight, startLight } from './light.js'
 import { column, profile } from './profile.js'
-import { answer, clock, fresh, icon, live, paint, words, works } from './words.js'
+import { answer, clock, fresh, icon, inLines, live, paint, words, works } from './words.js'
 import { intlLocale, t as tr } from './lang.js'
 import { turntable } from './turntable.js'
 
@@ -42,7 +42,7 @@ function draw() {
   for (const el of all('[data-line]')) {
     const l = live(el.dataset.line), st = l?.status ?? 'unknown', im = $('img', el), say = $('small', el), busy = feed.state === 'loading'
     el.dataset.s = st; if (im.getAttribute('src') !== icon(st)) im.src = icon(st); im.classList.toggle('sk', busy)
-    if (!busy) put(say, words(l).short)
+    if (!busy) put(say, inLines(words(l).short))
   }
   for (const el of all('[data-fresh]')) if (feed.state !== 'loading') { el.className = feed.recordedAt ? 'recorded' : feed.state; put(el, feed.state === 'live' ? fresh() : tr('statusUnavailable')) }
   for (const el of all('[data-span]')) { const l = live(el.dataset.span); if (feed.state === 'loading') { if (!el.querySelector('.sk')) el.innerHTML = tr('spanChecking', { label: el.dataset.label }) } else put(el, tr('spanStatus', { label: el.dataset.label, status: words(l).short.toLowerCase() })); el.dataset.s = l?.status ?? 'unknown' }
@@ -124,7 +124,7 @@ for (const scenery of all('.shot')) {
   quiet.then(() => { calmPage = true; run() })
   onLight(run); calm.addEventListener('change', run)
 }
-for (const kit of all('.kit[data-turn]')) turntable(kit, onLight)
+for (const kit of all('.kit[data-turn]')) turntable(kit, onLight, quiet)
 function arrivals(stack) {
   const notes = [...stack.children], BEATS = [350, 1900, 3500], SPAN = 820, RESPONSE = 0.5, DAMPING = 0.78
   const spring = (t) => { const w = (2 * Math.PI) / RESPONSE, d = w * Math.sqrt(1 - DAMPING ** 2), s = (t * SPAN) / 1000; return 1 - Math.exp(-DAMPING * w * s) * (Math.cos(d * s) + ((DAMPING * w) / d) * Math.sin(d * s)) }

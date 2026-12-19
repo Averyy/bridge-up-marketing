@@ -53,16 +53,18 @@ function approach(b, E, deckY, up) {
     const m = new THREE.Mesh(g, roadMaterial()); m.receiveShadow = true; m.renderOrder = 2
     const ys = Float32Array.from({ length: 230 }, (_, i) => yAt(E + i * 2)), high = (x) => { const f = Math.max(0, (x - E) / 2), i = Math.min(228, Math.floor(f)); return ys[i] + (ys[i + 1] - ys[i]) * Math.min(1, f - i) }
     const o = new THREE.Group().add(m); o.userData = { s, yAt: high, x0: E }
-    if (winter) { // ridges of ploughed snow along both edges of the road, higher here and lower there, broken where drives come out
+    if (winter) o.userData.pile = (function* () { // ridges of ploughed snow along both edges of the road, higher here and lower there, broken where drives come out
       const P = [], I = [], N = 480, from = E + 16, shape = [[5.5, -0.06], [5.75, 0.2], [6.1, 0.46], [6.5, 0.66], [6.95, 0.74], [7.45, 0.62], [8.0, 0.4], [8.8, 0.15], [10.2, -0.5]], W = shape.length
       for (const z0 of [-1, 1]) for (let i = 0; i <= N; i++) {
+        if (!(i & 31)) yield
         const x = from + (i / N) ** 1.5 * 430, y = yAt(x), /* finest by the bridge, where the camera comes close */ lump = fbm(x * 0.12 + b.s * 0.01, z0 * 9 + s * 4), gap = smooth(0.3, 0.44, noise(x * 0.028 + z0 * 7 + b.s, 3.1)), tall = (0.45 + lump * 1.5) * gap * smooth(0, 22, x - from) * (1 - smooth(350, 430, x - from)), k = P.length / 3
         shape.forEach(([z, h], j) => { const edge = h <= 0 ? 0 : 1, clod = (fbm(x * 1.3, z * 1.9 + z0 * 4) - 0.5) * 0.74 + (noise(x * 4.3, z * 5.1 + z0) - 0.5) * 0.24; P.push(s * (x + (noise(x * 0.8, j * 3 + z0) - 0.5) * 0.4 * edge), y + (h > 0 ? h * tall * (0.82 + noise(x * 0.31, z0 * 3) * 0.36) + clod * Math.min(1, h * 2.2) * Math.min(1, tall * 1.6) : h), z0 * (z + (noise(x * 0.22, z0 * 5) - 0.5) * 0.6 * edge)) })
         if (i) for (let j = 0; j < W - 1; j++) { const p = k + j, q = p + 1, r = p - W, t = r + 1; (s * z0 > 0) ? I.push(p, r, q, q, r, t) : I.push(p, q, r, q, t, r) }
       }
+      yield
       const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); sg.setIndex(I); sg.computeVertexNormals()
-      const ridge = new THREE.Mesh(sg, ploughed()); ridge.castShadow = ridge.receiveShadow = true; ridge.renderOrder = 1; o.add(ridge); o.userData.ridge = ridge
-    }
+      const ridge = new THREE.Mesh(sg, ploughed()); ridge.castShadow = ridge.receiveShadow = true; ridge.renderOrder = 1; ridge.visible = false; o.add(ridge); o.userData.ridge = ridge
+    })()
     return o
   })
 }
@@ -83,7 +85,7 @@ function buildTraffic(scene) {
   })
   // headlights on the road ahead of every car, after dark
   const beam = new THREE.PlaneGeometry(19, 6.4); beam.rotateX(-Math.PI / 2); beam.translate(12, 0.1, 0)
-  const bm = new THREE.MeshBasicNodeMaterial({ fog: false, transparent: true, depthWrite: false, color: "#ffedd0", blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }), bx = uv().x, by = abs(uv().y.sub(0.5)).mul(2)
+  const bm = new THREE.MeshBasicNodeMaterial({ lights: false, fog: false, transparent: true, depthWrite: false, color: "#ffedd0", blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }), bx = uv().x, by = abs(uv().y.sub(0.5)).mul(2)
   bm.opacityNode = smoothstep(1, 0.05, bx).pow(1.5).mul(smoothstep(0, 0.08, bx)).mul(smoothstep(bx.mul(0.7).add(0.3), 0, by)).mul(night).mul(0.42)
   const beams = new THREE.InstancedMesh(beam, bm, cars.length); beams.frustumCulled = false; beams.renderOrder = 3; beams.visible = false; group.add(beams)
   const t = { bridge: null, group, cars, meshes, tints, upTo: 1e9, lap: 450 }
@@ -128,7 +130,7 @@ function skywayTraffic(deck) {
   for (const row of Object.values(rows)) { const gap = (2 * LONG) / row.length; row.sort((a, b) => a.order - b.order).forEach((c, i) => { c.x = -LONG + gap * (i + 0.5 + (c.jit - 0.5) * 0.4) }) }
   kinds.forEach(([k, n], j) => model(`props/${k}_0`).then(({ body }) => { // half a kilometre off, the plain ones will do
     const tint = new Float32Array(n * 3), c = new THREE.Color(), m = new THREE.InstancedMesh(body, null, n); for (let i = 0; i < n; i++) c.set(CAR_PAINT[Math.floor(rand(i + 5, k.charCodeAt(1)) * CAR_PAINT.length)]).toArray(tint, i * 3)
-    m.material = painted(palette({ house: '#e3e6e6' }), { tint: instancedBufferAttribute(new THREE.InstancedBufferAttribute(tint, 3)) }); m.castShadow = m.receiveShadow = true; m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 38, 0), LONG + 20); deck.add(m)
+    m.material = painted(palette({ house: '#e3e6e6' }), { tint: instancedBufferAttribute(new THREE.InstancedBufferAttribute(tint, 3)), brake: instancedBufferAttribute(new THREE.InstancedBufferAttribute(new Float32Array(n), 1)) }); m.castShadow = m.receiveShadow = true; m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 38, 0), LONG + 20); deck.add(m)
     all.push({ m, cars: plans[j] })
   }))
   return (dt) => { for (const { m, cars } of all) { cars.forEach((c, i) => { c.x += c.dir * c.v * dt; if (c.x * c.dir > LONG) c.x -= c.dir * 2 * LONG; dummy.position.set(c.x, 38.03, c.z); dummy.rotation.set(0, c.dir > 0 ? 0 : Math.PI, 0); dummy.scale.setScalar(1); dummy.updateMatrix(); m.setMatrixAt(i, dummy.matrix) }); m.instanceMatrix.needsUpdate = true } }
@@ -239,6 +241,7 @@ export function buildBridges(scene, { far = Infinity } = {}) {
     b.status = status; b.want = raised(status); b.beacon.set(STATUS[status])
     if (b.first && status !== 'unknown') { b.f = b.want; b.gate = b.want > 0 ? 1 : 0; b.first = false; if (traffic.bridge === b) { traffic.bridge = null; traffic.attach(b) } }
   }
+  const piled = (b, { userData: s }) => { if (s.pile?.next().done) { s.pile = null; b.inMirror = null } return !s.pile }
   const want2 = (b, u, dist, k) => k < 1.3 && Math.abs(b.u - u) < 900 && dist < 1700
   let limit = null
   function update(dt, t, focusU, dist, k, rise) {
@@ -261,7 +264,8 @@ export function buildBridges(scene, { far = Infinity } = {}) {
       b.arms.forEach((a) => (a.rotation.x = (1 - b.gate) * 1.4))
       b.size = 1 + ((k - 1) * b.pw) / b.w
       b.root.scale.setScalar(b.size); b.g.position.y = b.deckY * rise
-      for (const s of b.sides) { if (s.userData.ridge) s.userData.ridge.visible = want2(b, focusU, dist, k); s.position.x = s.userData.s * b.pw * (k - 1); s.scale.set(1, 1 + swell.value * 0.12, 1 + (k - 1) * 0.5) }
+      const close = want2(b, focusU, dist, k)
+      for (const s of b.sides) { if (close) while (!piled(b, s)); if (s.userData.ridge) s.userData.ridge.visible = close; s.position.x = s.userData.s * b.pw * (k - 1); s.scale.set(1, 1 + swell.value * 0.12, 1 + (k - 1) * 0.5) }
       b.barrier.visible = b.signal.visible = k < 1.2
       const gl = b.glow; gl.visible = night.value > 0.4 && cut.value > 0.35
       if (gl.visible) { gl.position.set(b.g.position.x, b.g.position.y + 18 * b.size, b.g.position.z); gl.scale.setScalar(dist * (b.status === 'open' ? 0.015 : 0.034)) }
@@ -283,5 +287,5 @@ export function buildBridges(scene, { far = Infinity } = {}) {
     m.position.set(q.x, bankY(u), q.z); m.rotation.y = q.h + 0.16; m.userData.bridge = list.find((b) => b.slug === 'queenston-st'); m.userData.u = u; m.receiveShadow = true; scene.add(m); list.skyway = m; skywayAt.value.set(q.x, bankY(u), q.z, 1); skywayWay.value.set(Math.cos(q.h + 0.16), -Math.sin(q.h + 0.16)); flow = skywayTraffic(m)
     for (const s of [-1, 1]) { const on = new THREE.Mesh(body, m.material); on.position.x = s * 560; on.userData.bridge = m.userData.bridge; on.receiveShadow = true; on.frustumCulled = m.frustumCulled; m.add(on) } // the real one runs on for more than two kilometres
   })
-  return { list, rig, traffic, setStatus, update, limit: (w) => (limit = w), ready: (id) => { const b = list.find((x) => x.id === id); return fit(b, 2).catch(() => fit(b, 0)) } }
+  return { list, rig, traffic, setStatus, update, limit: (w) => (limit = w), ready: async (id) => { const b = list.find((x) => x.id === id), parts = fit(b, 2).catch(() => fit(b, 0)); for (const s of b.sides) while (!piled(b, s)) await rest(); return parts } }
 }

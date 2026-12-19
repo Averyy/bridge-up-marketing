@@ -18,7 +18,7 @@ export function buildSmoke(scene) {
   for (let i = 0; i < n; i++) { const string = Math.floor(i / PUFFS), ship = string < SHIPS; puff.set([(i % PUFFS) / PUFFS + (string * 0.37) % 1, (i * 0.618) % 1, ship ? 1 : 0, 0.75 + ((i * 0.377) % 1) * 0.5], i * 4) }
   from.setUsage(THREE.DynamicDrawUsage); g.setAttribute('mouth', from); g.setAttribute('puff', new THREE.InstancedBufferAttribute(puff, 4)); g.instanceCount = n
   const F = attribute('mouth', 'vec4'), P = attribute('puff', 'vec4'), ship = P.z, t = fract(time.mul(mix(float(0.052), float(0.04), ship)).add(P.x)), old = varying(t), seed = varying(P.y), strength = varying(F.w)
-  const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false })
+  const m = new THREE.MeshBasicNodeMaterial({ lights: false, transparent: true, depthWrite: false })
   m.positionNode = Fn(() => {
     const reach = mix(float(34), float(120), ship), climb = mix(float(19), float(26), ship), size = mix(mix(float(1.3), float(11), pow(t, 0.75)), mix(float(3.4), float(25), pow(t, 0.75)), ship).mul(P.w)
     const away = pow(t, 1.15).mul(reach), up = float(1).sub(exp(t.mul(-2.3))).mul(climb), sway = sin(P.y.mul(40).add(t.mul(7)).add(time.mul(0.3))).mul(t).mul(mix(float(1.2), float(3), ship))

@@ -21,16 +21,6 @@ function soft() {
   ;[8, 16, 32, 64].forEach((f, c) => octave(f, c * 7.7 + 1).forEach((v, i) => (d[i * 4 + c] = byte(v * 0.78 + 0.5))))
   return d
 }
-function ripple() {
-  const d = new Uint8Array(SIZE * SIZE * 4)
-  const h = new Float32Array(SIZE * SIZE)
-  for (const [f, a] of [[5, 1], [11, 0.5], [23, 0.27], [47, 0.14]]) octave(f, f * 3.1).forEach((v, i) => (h[i] += v * a))
-  for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {
-    const i = y * SIZE + x, dx = h[y * SIZE + ((x + 1) % SIZE)] - h[y * SIZE + ((x + SIZE - 1) % SIZE)], dy = h[((y + 1) % SIZE) * SIZE + x] - h[((y + SIZE - 1) % SIZE) * SIZE + x]
-    d[i * 4] = byte(dx * 4 + 0.5); d[i * 4 + 1] = byte(dy * 4 + 0.5); d[i * 4 + 2] = byte(h[i] * 0.5 + 0.5); d[i * 4 + 3] = 255
-  }
-  return d
-}
 /** Inverse Fourier transform, in place, along one row or column. */
 function turn(re, im, at, step) {
   for (let i = 1, j = 0; i < N; i++) {
@@ -93,6 +83,9 @@ function net() {
   })
   return d
 }
-const work = { soft, ripple, wind, net }, made = {}
+const work = { soft, wind, net }, made = {}, asked = {}
 export const grain = (name) => (made[name] ??= work[name]())
-export async function workAhead() { for (const name in work) { await new Promise((r) => setTimeout(r)); grain(name) } }
+export const had = (name) => made[name]
+export const grown = (name) => (made[name] ? Promise.resolve(made[name]) : asked[name] ?? Promise.resolve().then(() => grain(name)))
+export const wanted = () => Object.keys(work).filter((name) => !made[name] && !asked[name])
+export const expect = (names) => { const told = {}; for (const name of names) asked[name] = new Promise((r) => (told[name] = r)); return (name, d) => { made[name] ??= d ?? grain(name); told[name](made[name]) } }

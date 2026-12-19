@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu'
-import { abs, dot, emissive, float, Fn, fract, hash, If, lights, max, mix, mrt, output, pass, pmremTexture, positionWorld, renderGroup, renderOutput, screenCoordinate, shadow, sign, smoothstep, time, uniform, uv, vec2, vec3, vec4 } from 'three/tsl'
+import { abs, dot, emissive, float, Fn, fract, hash, If, int, lights, Loop, max, mix, mrt, output, pass, pmremTexture, positionWorld, renderGroup, renderOutput, screenCoordinate, shadow, sign, smoothstep, texture, time, uniform, uniformArray, uv, vec2, vec3, vec4 } from 'three/tsl'
 import { bloom } from 'three/addons/tsl/display/BloomNode.js'
 import { BRIDGES, LOCKS, TOP, U_END, bankY, headAt, pose, uToS, waterY } from './canal.js'
 import { feed, inRecording, onFeed, startFeed } from './feed.js'
@@ -26,6 +26,7 @@ import { href, intlLocale, t as tr, tenth } from './lang.js'
 import { detour, instead, opening } from './opening.js'
 import { reel } from './reel.js'
 import { avoidTransient } from './webkit.js'
+import { allWritten, ask, atOnce, attend, complete, draft, drawable, goLive, keepAhead, queue } from './shaders.js'
 
 const $ = (s) => document.querySelector(s) ?? document.createElement('div') // a bridge's own page has the stage but not the map's panels
 const body = document.body, film = $('#film'), stage = $('#stage'), canvas = $('#view'), q = new URLSearchParams(location.search)
@@ -60,7 +61,7 @@ scene.add(key, key.target, hemi)
 camera.layers.enable(1); camera.layers.enable(5); key.shadow.camera.layers.mask = 0b1011 /* layer 3 is lighter stand-ins that exist only to throw shadows */
 key.shadow.autoUpdate = false // asked for below, never by the renderer: the mirror would draw it a second time
 const skies = {}, orb = new THREE.SphereGeometry(50, 32, 20), tints = new THREE.Float32BufferAttribute(new Float32Array(orb.attributes.position.count * 3), 3), orbScene = new THREE.Scene()
-orb.setAttribute('color', tints); orbScene.add(new THREE.Mesh(orb, new THREE.MeshBasicNodeMaterial({ vertexColors: true, side: THREE.BackSide })))
+orb.setAttribute('color', tints); orbScene.add(new THREE.Mesh(orb, new THREE.MeshBasicNodeMaterial({ lights: false, vertexColors: true, side: THREE.BackSide })))
 function makeSky(name, top, horizon, ground, glow) {
   const c = new Float32Array(tints.array.length), p = orb.attributes.position, v = new THREE.Vector3(), w = new THREE.Vector3(0.1, Math.sin((LOOK[name].sun[1] * Math.PI) / 180), 0.9).normalize()
   for (let i = 0; i < p.count; i++) {
@@ -71,7 +72,23 @@ function makeSky(name, top, horizon, ground, glow) {
 }
 /** Steel and glass reflect a picture of the sky. Each light has one, painted once. While the light changes, one picture gives way to the other inside the materials, so nothing has to be repainted or rebuilt. */
 const pictures = {}, share = shared(0); let painter = null, skyA = null, skyB = null
-const picture = (name) => (pictures[name] ??= (() => { painter ??= new THREE.PMREMGenerator(renderer); tints.array.set(skies[name]); tints.needsUpdate = true; const mrt = renderer.getMRT(), was = ahead; renderer.setMRT(null); ahead = false; try { return painter.fromScene(orbScene, 0.02, 0.1, 100).texture } finally { renderer.setMRT(mrt); ahead = was } })())
+const picture = (name) => (pictures[name] ??= (() => { painter ??= new THREE.PMREMGenerator(renderer); tints.array.set(skies[name]); tints.needsUpdate = true; const mrt = renderer.getMRT(); renderer.setMRT(null); try { return atOnce(() => painter.fromScene(orbScene, 0.02, 0.1, 100).texture) } finally { renderer.setMRT(mrt) } })())
+const sketchSky = () => draft(() => {
+  painter ??= new THREE.PMREMGenerator(renderer)
+  const mrt = renderer.getMRT(), tools = renderer.backend.textureUtils, shrink = tools?.generateMipmaps
+  renderer.setMRT(null); if (shrink) tools.generateMipmaps = () => {}
+  try { painter.fromScene(orbScene, 0.02, 0.1, 100).dispose() } finally { if (shrink) tools.generateMipmaps = shrink; renderer.setMRT(mrt) }
+})
+async function shrinkers() {
+  const { device, textureUtils } = renderer.backend, from = textureUtils?._getPassUtils?.(), made = from?.transferPipelines, module = from?.mipmapShaderModule
+  if (!device || !made || !module) return
+  await Promise.allSettled(['rgba8unorm', 'rgba16float'].map(async (format) => {
+    const key = `${format}-2d-array`
+    if (made[key]) return
+    const pipeline = await device.createRenderPipelineAsync({ label: `mipmap-${key}`, vertex: { module }, fragment: { module, entryPoint: 'main_2d_array', targets: [{ format }] }, layout: 'auto' })
+    made[key] ??= pipeline
+  }))
+}
 const hours = ['day', 'golden', 'night']
 let hour = 0, moon = false
 function paintSky(value) {
@@ -104,29 +121,48 @@ function shaded() {
     return map.mul(out.oneMinus())
   })()
 }
-let pipeline, halo, scenePass, rays = null
+let pipeline, halo, scenePass, rays = null, inked = null, noise = null
+const TAPS = 11
+function oneBlur(around, radius) {
+  const sigma = radius / 3, c = Array.from({ length: radius }, (_, i) => (0.39894 * Math.exp((-0.5 * i * i) / (sigma * sigma))) / sigma), far = [], much = []
+  for (let i = 1; i < radius; i += 2) { const a = c[i], b = i + 1 < radius ? c[i + 1] : 0, w = a + b; far.push((i * a + (i + 1) * b) / w); much.push(w) }
+  const n = far.length; while (far.length < TAPS) { far.push(0); much.push(0) }
+  const from = texture(null), at = uniformArray(far, 'float'), by = uniformArray(much, 'float'), count = uniform(n, 'int'), mid = uniform(c[0]), invSize = uniform(new THREE.Vector2()), direction = uniform(new THREE.Vector2(0.5, 0.5)), here = uv()
+  const m = new THREE.NodeMaterial(); m.contextNode = around; m.name = 'Bloom_separable'
+  m.fragmentNode = Fn(() => {
+    const sum = from.sample(here).rgb.mul(mid).toVar()
+    Loop({ start: int(0), end: count, type: 'int', condition: '<' }, ({ i }) => { const w = by.element(i), off = direction.mul(invSize).mul(at.element(i)); sum.addAssign(from.sample(here.add(off)).rgb.add(from.sample(here.sub(off)).rgb).mul(w)) })
+    return vec4(sum, 1)
+  })()
+  m.needsUpdate = true
+  return Object.assign(m, { colorTexture: from, direction, invSize })
+}
 const replayLook = uniform(0), sat = uniform(1.18), day_ = night.oneMinus().mul(golden.oneMinus()), firm = uniform(0.5), dust = uniform(0.022) // the last is film grain
-async function build() {
+async function build(shrunk) {
   renderer.toneMapping = THREE.AgXToneMapping
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap
   renderer.setClearColor('#000', 0)
   makeSky('day', '#9fc0dc', '#f3f5f5', '#c9c6bd', '#ffffff'); makeSky('golden', '#8c9cc2', '#ffd9ac', '#b79c84', '#fff0d0'); makeSky('night', '#111f2e', '#31475c', '#0c151d', '#5f7f9f')
 
-  await prepareKit(breathe); await breathe(); await prepareWaves(breathe); await breathe()
-  await heroKnown
-  if (!lean) { fetchSpan(byId[hero].model); for (const name of FIRST) model(`props/${name}`); if (!q.has('fine')) fetchForest(phone, !winter) }
+  screen_(); inked = shrunk.then(() => draft(() => { const { mask } = camera.layers; camera.layers.mask = 0; try { paintAir(renderer, camera); renderer.setRenderTarget(null); renderer.setMRT(null); pipeline.render() } finally { camera.layers.mask = mask } }))
+  noise = Promise.all([prepareKit(), prepareWaves()]).catch(() => {})
+  if (!lean) { for (const name of FIRST) model(`props/${name}`); if (!q.has('fine')) fetchForest(phone, !winter) }
+  await breathe(); await heroKnown
+  if (!lean) fetchSpan(byId[hero].model)
   for (let id = null; id !== hero;) { id = hero; land?.dispose(); land = await buildLand(scene, { light: phone, breathe, window: reachOf(id) }); landFor = reachOf(id); aimEdge(id) }
   await breathe(); water = buildWater(scene, { reflections: !phone || q.has('mirror') }); await breathe()
   sky = buildSky(scene, !winter); bridges = buildBridges(scene, { far: lean ? 2700 : SPAN + 300 }); bridges.limit(landFor); await breathe(); fleet = buildShips(scene, { near: lean ? 1500 : SPAN }); gulls = buildGulls(scene); smoke = buildSmoke(scene); sample = buildSample(scene, { bridges, fleet, water, land }); await breathe()
   key.shadow.shadowNode = shaded()
   water.lit([key, hemi, floods(2)], bridges.rig.slice(0, 2)); litBy(lights([key, hemi])); cold.value = winter ? 1 : 0
-  water.watch(camera, renderer)
+  water.watch(camera, renderer, scenePass.getMRT()); water.mirror(false)
+}
+function screen_() {
   const sp = (scenePass = pass(scene, camera, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }))
   sp.setMRT(mrt({ output, emissive: vec4(emissive.mul(0.2), softness()) })) // beside the picture: its lamps, and how far out of focus each point is
   sp.renderTarget.storeMultisampledColorBuffer = sp.renderTarget.storeMultisampledDepthBuffer = false // four samples a pixel are only needed until they are averaged. Keeping them moved 15 GB of memory a second.
   const notes = sp.getTexture('emissive'); notes.type = THREE.UnsignedByteType; notes.generateMipmaps = false; notes.minFilter = THREE.LinearFilter // a fifth of full brightness fits in eight bits
   const seen = q.has('nolens') ? sp.getTextureNode('output') : develop(sp.getTextureNode('output'), sp.getTextureNode('emissive')).toVar(), glow = bloom(sp.getTextureNode('emissive'), 0.3, 0.55, 0.21).setResolutionScale(0.25) // only true lamps are bright enough to glow
-  halo = glow
+  halo = glow; glow._getSeparableBlurMaterial = oneBlur
   // lamps are caught from sixteen dots each, not one, so a small bright lamp never flickers as the camera moves. By day there is almost nothing to glow, so every other picture is plenty.
   glow.highPassFn = ({ input, threshold, smoothWidth }) => vec4([[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, y]) => { const c = input.sample(uv().add(lens.pixel.mul(vec2(x, y)))).level(0).rgb.toVar(); return c.mul(smoothstep(threshold, threshold.add(smoothWidth), dot(c, vec3(0.2126, 0.7152, 0.0722)))) }).reduce((a, b) => a.add(b)).mul(0.25), 1)
   const glowNow = glow.updateBefore.bind(glow); let lit_ = false; glow.updateBefore = (f) => { rays?.cast(renderer, camera, SW * ratio, SH * ratio); if (lit_ && shade.due && night.value < 0.05) return; lit_ = true; glowNow(f) }
@@ -1117,14 +1153,18 @@ async function initScene() {
   const metadata = prepareFleet()
   await deadline(renderer.init(), 15000);
   if (failed) return
-  patient()
+  attend(renderer)
   renderer.backend.device?.lost?.then(lost)
-  await build()
+  const shrunk = shrinkers(), sketched = sketchSky()
+  await build(shrunk)
   if (failed) return
   Object.assign(stats, { rays, fleet, bridges, land, water, sample })
   await metadata
+  await sketched
+  await shrunk
   if (failed) return
   ok = true; applyLight(); resize(); push()
+  p = pp = progress(); update(0.016, performance.now(), pp); askFor(everything())
   if (restore) {
     scrollTo({ top: restore.y, behavior: 'instant' }); measure()
     if (restore.exploring) explore(true, false)
@@ -1140,23 +1180,25 @@ async function begin() {
   if (!ok || started) return
   started = true; showPoster();
   p = pp = progress(); update(0.016, performance.now())
-  const [mine] = (await soon(Promise.allSettled([bridges.ready(hero), land.dress(BRIDGES.findIndex((b) => b.id === hero)), fleet.ready(), land.ready()]), 8000)) ?? []
-  if (mine?.status === 'rejected') return fallback(mine.reason)
+  const arriving = setInterval(() => { if (!ok) return clearInterval(arriving); if (!lifted) update(0.016, performance.now(), pp); askFor(everything(), [null], false, phone && !lifted) }, 80)
+  let mine
+  try { [mine] = (await soon(Promise.allSettled([bridges.ready(hero), land.dress(BRIDGES.findIndex((b) => b.id === hero)), fleet.ready(), land.ready()]), 8000)) ?? [] } catch (error) { clearInterval(arriving); throw error }
+  if (mine?.status === 'rejected') { clearInterval(arriving); return fallback(mine.reason) }
   if (!ok) return
   update(0.016, performance.now())
   await soon(Promise.allSettled([fleet.ready(), land.ready()]), 4000)
   if (!ok) return
   const quick = !still && !q.has('whole'), back = quick ? setAside() : null
-  await deadline(quick ? warmCore() : warm(), 20000);
+  try { await deadline(quick ? warmCore() : warm(), 20000) } catch (error) { clearInterval(arriving); throw error }
   if (!ok) return
   veiled = quick
-  last = performance.now(); await renderer.setAnimationLoop(frame)
+  keepAhead(); last = performance.now(); await renderer.setAnimationLoop(frame)
   if (!quick) for (let i = 0; i < 3 && ok; i++) await new Promise(requestAnimationFrame)
   if (!ok) return
   await soon(renderer.backend.device?.queue.onSubmittedWorkDone() ?? 0, 9000)
   if (!ok) return
-  lifted = performance.now(); ahead = true; manners.live = true; redraw()
-  const rest = quick ? soon(finish(back).catch(() => {}), 30000) : Promise.resolve()
+  lifted = performance.now(); manners.live = true; redraw()
+  const rest = (quick ? soon(finish(back).catch(() => {}), 30000) : Promise.resolve()).finally(() => clearInterval(arriving))
   if (quick) { addEventListener('scroll', unveilEarly, { passive: true }); rest.then(() => unveil()); unveilEarly() } else unveil()
   roll.ready(); if (phone && !held && !exploring && location.hash === '#map' && roll.long() && roll.atTop()) scrollTo({ top: mapTop(), behavior: 'instant' })
   rest.then(() => {
@@ -1166,65 +1208,60 @@ async function begin() {
 }
 function unveil(early = false) {
   if (!ok) return
-  veiled = false; removeEventListener('scroll', unveilEarly)
+  veiled = false; eager(false); goLive(); removeEventListener('scroll', unveilEarly)
   if (early) body.classList.add('swift')
   body.classList.remove('loading'); redraw()
 }
 const unveilEarly = () => { if (veiled && scrollY > 4) unveil(true) }
-/** On a first visit the houses, props, ships and the mirror in the water wait their turn, so the opening picture can move within a few seconds. They join it as their shaders are ready. */
-function setAside() {
-  const core = new Set(), keep = (o) => o?.traverse?.((x) => core.add(x)), moved = []
+function mainParts() {
+  const core = new Set(), keep = (o) => o?.traverse?.((x) => core.add(x))
   keep(water.group); keep(land.gates)
   for (const b of bridges.list) for (const v of Object.values(b)) if (v?.isObject3D) keep(v)
   land.group.traverse((x) => { if (/^(land|forest|tree shadows)$/.test(x.name)) keep(x) })
-  scene.traverse((x) => { if ((x.isMesh || x.isSprite || x.isPoints || x.isLine) && !core.has(x) && x.parent !== scene && x.renderOrder !== -100) { moved.push([x, x.layers.mask]); x.layers.set(31) } })
+  return core
+}
+function askFor(look, poses = [null], later = false, first = false) {
+  const at = { p, pp }, core = mainParts(), order = [[], [], []]
+  for (const [i, x] of poses.entries()) {
+    if (x !== null) { p = pp = x; settledIn = false; update(0.016, performance.now(), x) }
+    const walk = (o, up) => {
+      const shown = up && o.visible
+      if (!shown && !(later && o.userData.soon?.())) return
+      if (drawable(o) && o.layers.test(look.layers) && o.material.userData?.ready?.() !== false) order[i || !shown ? 2 : core.has(o) ? 0 : 1].push(o)
+      for (const c of o.children) walk(c, shown)
+    }
+    walk(scene, true)
+  }
+  if (poses.some((x) => x !== null)) { p = at.p; pp = at.pp; settledIn = false; update(0.016, performance.now(), at.pp) }
+  return Promise.all((first ? order.slice(0, 1) : order).map((list) => ask(scene, look, scenePass.renderTarget, scenePass.getMRT(), list)))
+}
+let seer = null
+const everything = () => { seer ??= camera.clone(); seer.copy(camera, false); seer.layers.enable(31); return seer }
+/** On a first visit the houses, props, ships and the mirror in the water wait their turn, so the opening picture can move within a few seconds. They join it as their shaders are ready. */
+function setAside() {
+  const core = mainParts(), moved = []
+  scene.traverse((x) => {
+    if (!(x.isMesh || x.isSprite || x.isPoints || x.isLine) || core.has(x) || x.parent === scene || x.renderOrder === -100) return
+    const seen = x.layers.test(camera.layers)
+    if (!seen && !x.layers.test(key.shadow.camera.layers)) return
+    moved.push([x, x.layers.mask]); x.layers.set(seen ? 31 : 29)
+  })
   water.mirror(false)
   return () => { for (const [x, mask] of moved) x.layers.mask = mask }
 }
-/** Prepare the shaders for what `look` sees, without waiting for them and without holding the renderer, so the picture can keep moving meanwhile. */
-let preparing = 0
-function prepare(look) {
-  const target = renderer.getRenderTarget(), mrt = renderer.getMRT(), { depth } = renderer
-  renderer.setRenderTarget(scenePass.renderTarget); renderer.setMRT(scenePass.getMRT()); renderer.depth = true
-  let job
-  try { job = renderer.compileAsync(scene, look) } finally { renderer.setRenderTarget(target); renderer.setMRT(mrt); renderer.depth = depth }
-  preparing++
-  return job.finally(() => { if (--preparing === 0) { renderer.setRenderTarget(null); renderer.setMRT(null) } })
-}
 /** One whole picture, with the renderer aimed where a picture expects it, whatever a preparation left behind. */
 function drawOnce() { renderer.setRenderTarget(null); renderer.setMRT(null); key.shadow.needsUpdate = true; paintAir(renderer, camera); pipeline.render() }
-let sink = null, ahead = false
-const spare = []
-function patient() {
-  const P = renderer._pipelines, get = P.getForRender
-  P.getForRender = (object, wait = null) => { if (spare.length > 64) spare.length = 0; return get.call(P, object, wait ?? sink ?? (ahead ? spare : null)) }
-}
-function draft(job) {
-  const jobs = []; sink = jobs
-  try { job() } finally { sink = null }
-  return Promise.allSettled(jobs)
-}
 const casts = (mask) => draft(() => { const sees = key.shadow.camera.layers.mask; key.shadow.camera.layers.mask = mask; try { sunShadow.updateShadow({ renderer, scene, camera }) } finally { key.shadow.camera.layers.mask = sees } })
-/** The first picture, from what it cannot do without. Every shader it needs is asked for at once and prepared side by side in the background: the scene's, and, from pictures drawn only for their shaders, the shadows', glow's and lens'. */
+const fullPicture = () => { freshSky(); drawOnce() }
 async function warmCore() {
-  const at = { p, pp }, size = renderer.getDrawingBufferSize(new THREE.Vector2()), aside = []
+  const at = { p, pp }
   p = pp = at.pp; settledIn = false; shade.due = true; update(0.016, performance.now(), at.pp)
-  scenePass.renderTarget.samples = scenePass.options.samples ?? renderer.samples; scenePass.setSize(size.width, size.height)
   eager(true)
-  try {
-    const job = prepare(camera)
-    let done = false, post = null, shadows = null
-    job.catch(() => {}).finally(() => (done = true))
-    scene.traverse((x) => { if ((x.isMesh || x.isSprite || x.isPoints || x.isLine) && x.layers.test(camera.layers)) { aside.push([x, x.layers.mask]); x.layers.set(30) } })
-    try { post = draft(drawOnce) } catch {} finally { for (const [x, mask] of aside) x.layers.mask = mask }
-    while (ok && !done && !sunShadow?.shadowMap) await new Promise((r) => setTimeout(r, 4))
-    if (ok && sunShadow?.shadowMap) try { shadows = casts(key.shadow.camera.layers.mask) } catch {}
-    await Promise.allSettled([job, post, shadows])
-  } finally { eager(false) }
+  askFor(camera); await soon(Promise.allSettled([inked, noise, allWritten()]), 6000)
   if (!ok) return
-  freshSky(); try { await draft(drawOnce) } catch {}
+  rest()
+  await complete(fullPicture, performance.now() + 12000)
   if (!ok) return
-  freshSky(); drawOnce()
   p = at.p; pp = at.pp; settledIn = false; shade.due = true; update(0.016, performance.now())
 }
 let hush = 0
@@ -1232,58 +1269,54 @@ async function quietly(job) {
   if (hush++ === 0 && ok && lifted) await renderer.setAnimationLoop(null)
   try { return await job() } finally { if (--hush === 0 && ok && lifted) { resetPace(); await renderer.setAnimationLoop(frame) } }
 }
+const mirrored = () => queue(() => {
+  const was = []
+  scene.traverse((o) => { if (drawable(o) && (o.frustumCulled || (!o.visible && o.userData.soon?.()))) { was.push([o, o.visible, o.frustumCulled]); o.frustumCulled = false; if (o.userData.soon?.()) o.visible = true } })
+  try { return water.prime(renderer, scene, camera) } finally { for (const [o, visible, frustumCulled] of was) { o.visible = visible; o.frustumCulled = frustumCulled } }
+})
 async function arrive() {
-  const at = { p, pp }, jobs = []
+  const at = { p, pp }, poses = [...new Set(held || still ? [at.pp] : [0, 1, at.pp])]
   await renderer.setAnimationLoop(null)
-  water.mirror(false); eager(true)
+  water.mirror(false); eager(true); goLive(false)
   try {
-    for (const x of new Set(held || still ? [at.pp] : [0, 1, at.pp])) {
+    const jobs = [askFor(camera, poses, true)]
+    for (const x of poses) {
       if (!ok) return
       p = pp = x; settledIn = false; shade.due = true; update(0.016, performance.now(), x)
-      jobs.push(prepare(camera))
       if (sunShadow?.shadowMap) try { jobs.push(casts(key.shadow.camera.layers.mask)) } catch {}
-      const mirror = water.prime(renderer, scene, camera); if (mirror) jobs.push(mirror)
     }
     p = at.p; pp = at.pp; settledIn = false; shade.due = true; update(0.016, performance.now())
-    await Promise.allSettled(jobs)
-  } finally { eager(false); water.mirror(true) }
-  for (let i = 0; i < 2 && ok; i++) { freshSky(); try { await draft(drawOnce) } catch {} }
-  if (ok) { freshSky(); drawOnce() }
+    await Promise.allSettled(jobs); if (ok) await mirrored().catch(() => {})
+  } finally { eager(false); goLive(); water.mirror(true) }
+  if (ok) await complete(fullPicture)
 }
 /** Then everything set aside, seen from the opening view and from the end of the fly-out by a camera nothing else uses, so nothing is drawn before it is ready. */
+function rest() {
+  const poses = [...new Set(held ? [pp] : [pp, 0, 1])]
+  askFor(everything(), poses, true)
+  if (sunShadow?.shadowMap) try { casts(key.shadow.camera.layers.mask | (1 << 31) | (1 << 29)) } catch {}
+}
 async function finish(back) {
-  const at = { p, pp }, jobs = []
-  for (const x of new Set(held ? [at.pp] : [at.pp, 0, 1])) { if (!ok) return; p = pp = x; settledIn = false; update(0.016, performance.now(), x); const look = camera.clone(); look.layers.enable(31); jobs.push(prepare(look)) }
-  p = at.p; pp = at.pp; settledIn = false; update(0.016, performance.now())
-  if (sunShadow?.shadowMap) try { jobs.push(casts(key.shadow.camera.layers.mask | (1 << 31))) } catch {}
-  await Promise.allSettled(jobs)
-  if (!ok) return
-  back()
-  await water.prime(renderer, scene, camera)?.catch(() => {})
-  if (!ok) return
-  water.mirror(true)
-  if (veiled) drawOnce()
+  try {
+    await askFor(everything(), [...new Set(held ? [pp] : [pp, 0, 1])], true)
+    if (!ok) return
+    back()
+    await mirrored().catch(() => {})
+    if (!ok) return
+    water.mirror(true)
+    if (veiled) await complete(() => { update(0.016, performance.now(), pp); fullPicture() })
+  } finally { eager(false) }
 }
 const frames = window.requestAnimationFrame
 const eager = (on) => { const once = new WeakSet(); window.requestAnimationFrame = on ? (job) => { if (once.has(job)) return frames.call(window, job); once.add(job); breathe().then(() => job(performance.now())); return 0 } : frames }
-async function prepared() {
-  const { depth } = renderer
-  eager(!lifted); renderer.depth = true
-  const job = scenePass.compileAsync(renderer)
-  renderer.depth = depth
-  try { await job } finally { eager(false) }
-}
 /** Draw the scene from every point the fly-out passes through, so that no shader, model or picture is met for the first time on the way. */
 async function warm() {
-  const at = { p, pp }, stops = held || still ? [0] : [0, 1], until = performance.now() + 2600
-  for (const x of [...stops, at.pp]) {
-    if (!ok) return
-    if (performance.now() > until && x !== at.pp) continue
-    p = pp = x; settledIn = false; shade.due = true; const keep = progress; update(0.016, performance.now(), x)
-    try { await prepared() } catch {}
-    if (!ok) return
-    key.shadow.needsUpdate = true; paintAir(renderer, camera); pipeline.render(); void keep
-  }
+  const at = { p, pp }, stops = held || still ? [0] : [0, 1], until = performance.now() + 14000
+  water.mirror(true); eager(true)
+  try {
+    await soon(Promise.allSettled([askFor(everything(), [...new Set([at.pp, ...stops])], true), inked, noise]), 12000)
+    for (const x of [...new Set([...stops, at.pp])]) { if (!ok) return; p = pp = x; settledIn = false; shade.due = true; update(0.016, performance.now(), x); await complete(fullPicture, until) }
+  } finally { eager(false) }
   p = at.p; pp = at.pp; settledIn = false; shade.due = true; update(0.016, performance.now())
 }
 /** Everything the sample lift needs, ready before it is asked for. */

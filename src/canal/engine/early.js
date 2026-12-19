@@ -3,7 +3,7 @@ import { feed, onFeed, startFeed } from './feed.js'
 import { answer, coming, live, paint, title, words, works } from './words.js'
 import { detour, instead, opening } from './opening.js'
 import { t as tr, tenth } from './lang.js'
-import { workAhead } from './grain.js'
+import { workAhead } from './ahead.js'
 import { onLight } from './light.js'
 
 const body = document.body, card = document.getElementById('answer'), pick = document.getElementById('pick')
@@ -68,7 +68,7 @@ function picture(b) {
 }
 
 if (card && body.classList.contains('has-stage')) {
-  if (!pictured) void workAhead()
+  if (!pictured) workAhead()
   if (pick && !pick.options.length) pick.innerHTML = BRIDGES.map((b) => `<option value="${b.id}">${matchMedia('(max-width: 520px)').matches ? b.name : tr('bridgeOption', { name: b.name, town: town(b) })}</option>`).join('')
   const draw = () => {
     if (body.classList.contains('hero-live') || feed.state === 'loading') return

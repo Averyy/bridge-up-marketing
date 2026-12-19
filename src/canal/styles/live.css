@@ -101,3 +101,4 @@ main.info .opening.short { height: min(48svh, 520px); min-height: 360px }
     filter: drop-shadow(0 12px 18px rgb(5 16 28 / 24%));
   }
 }
+@media (hover: none) { .solid:hover, .line:hover, .beta-go:hover { transform: none } }

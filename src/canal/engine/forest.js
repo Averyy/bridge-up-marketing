@@ -18,7 +18,7 @@ export const sunTone = shared(new THREE.Color('#fff')), skyTone = shared(new THR
 export const card = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0); card.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.5, 0), 0.72)
 
 const blank = () => { const t = new THREE.DataTexture(new Uint8Array([60, 60, 60, 0]), 1, 1); t.needsUpdate = true; return t }
-const picture = blank(), source = texture(picture)
+const picture = blank(), source = texture(picture), pictured = () => source.value !== picture
 const load = async (url) => {
   const response = await fetch(url, { signal: AbortSignal.timeout(15000) })
   if (!response.ok) throw Error(response.status)
@@ -61,7 +61,7 @@ const lamplight = Fn(([at]) => { // the floodlights at a bridge, on something wi
 
 export function forestCoat(settle, summer) {
   const rects = uniformArray(SPECIES.map((k) => new THREE.Vector4(...sheet[k].at)), 'vec4'), shape = uniformArray(SPECIES.map((k) => new THREE.Vector4(sheet[k].wide, sheet[k].foot, EVERGREEN.includes(k) ? 1 : 0, k === 'scrub' ? 1.55 : 1)), 'vec4')
-  const m = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide, transparent: true /* drawn after land, sky and water, so that whatever shows between the twigs is already there */ }), S = attribute('spot', 'vec4'), W = attribute('way', 'vec4'), which = int(attribute('home', 'float').negate().sub(1.5)), R = rects.element(which), K = shape.element(which), q = positionGeometry
+  const m = new THREE.MeshBasicNodeMaterial({ lights: false, side: THREE.DoubleSide, forceSinglePass: true, transparent: true /* drawn after land, sky and water, so that whatever shows between the twigs is already there */ }), S = attribute('spot', 'vec4'), W = attribute('way', 'vec4'), which = int(attribute('home', 'float').negate().sub(1.5)), R = rects.element(which), K = shape.element(which), q = positionGeometry
   const turned = fract(W.w.mul(3.73)).greaterThan(0.5), side = normalize(cameraWorldMatrix.element(0).xyz), back = cameraWorldMatrix.element(2).xyz
   m.positionNode = Fn(() => {
     const size = floor(S.w).div(100), rank = fract(S.w), gone = smoothstep(sight, sight.mul(0.82), S.xz.sub(cameraPosition.xz).length()).max(smoothstep(0.02, 0.3, cut)), keep = mix(float(1.03), float(0.46), smoothstep(0.1, 1.9, swell)), grow = size.mul(swell.mul(0.72).add(1)).mul(smoothstep(0, 0.06, keep.sub(rank))).mul(gone)
@@ -82,7 +82,7 @@ export function forestCoat(settle, summer) {
   m.maskNode = photo.a.greaterThan(0.03); m.maskShadowNode = source.sample(at).a.greaterThan(0.34)
   // where a twig covers part of a dot, the rest of the dot keeps what is behind it. Over solid ground the picture stays solid.
   m.alphaToCoverage = true; m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.ZeroFactor; m.blendSrcAlpha = THREE.OneFactor; m.blendDstAlpha = THREE.OneMinusSrcAlphaFactor
-  m.userData.gain = 0.72; m.userData.stay = 0.46
+  m.userData.gain = 0.72; m.userData.stay = 0.46; m.userData.ready = pictured
   return m
 }
 
@@ -93,7 +93,7 @@ export const leanMark = (gx, gz) => { const q = (x) => Math.max(-0.45, Math.min(
  *  blue as the hour makes it. They are laid on the land as it slopes, stop at the quay, and take away only the sun's share of the light. */
 export function forestShade(settle, edge, summer) {
   const rects = uniformArray(SPECIES.map((k) => new THREE.Vector4(...sheet[k].at)), 'vec4'), shape = uniformArray(SPECIES.map((k) => new THREE.Vector4(sheet[k].wide, sheet[k].foot, 0, 0)), 'vec4')
-  const m = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: false, fog: false }), S = attribute('spot', 'vec4'), W = attribute('way', 'vec4'), code = attribute('home', 'float').negate().sub(2), among = floor(code.div(16)), which = int(code.sub(among.mul(16))), R = rects.element(which), K = shape.element(which), q = positionGeometry
+  const m = new THREE.MeshBasicNodeMaterial({ lights: false, side: THREE.DoubleSide, forceSinglePass: true, transparent: true, depthWrite: false, fog: false }), S = attribute('spot', 'vec4'), W = attribute('way', 'vec4'), code = attribute('home', 'float').negate().sub(2), among = floor(code.div(16)), which = int(code.sub(among.mul(16))), R = rects.element(which), K = shape.element(which), q = positionGeometry
   const fall = normalize(sunDir.xz).negate(), hilly = swell.mul(0.12).add(1), lie = vec2(floor(W.w).sub(500).div(1000), fract(W.w).sub(0.5)).mul(hilly)
   const size = floor(S.w).div(100), rank = fract(S.w), gone = smoothstep(sight, sight.mul(0.82), S.xz.sub(cameraPosition.xz).length()).max(smoothstep(0.02, 0.3, cut)), keep = mix(float(1.03), float(0.46), smoothstep(0.1, 1.9, swell)), grow = size.mul(swell.mul(0.72).add(1)).mul(smoothstep(0, 0.06, keep.sub(rank))).mul(gone)
   const long = float(1).div(sunDir.y.div(length(sunDir.xz)).add(dot(lie, fall)).max(0.082)).min(12), off = fall.mul(q.y.sub(K.y).mul(long)).add(vec2(fall.y.negate(), fall.x).mul(q.x.mul(K.x))).mul(grow)
@@ -117,6 +117,6 @@ export function forestShade(settle, edge, summer) {
     return vec4(pow(mix(vec3(1), left, cover.mul(land).mul(mix(float(0.94), float(0.6), night))), vec3(share)), 1)
   })()
   m.blending = THREE.CustomBlending; m.blendSrc = THREE.ZeroFactor; m.blendDst = THREE.SrcColorFactor; m.blendSrcAlpha = THREE.ZeroFactor; m.blendDstAlpha = THREE.OneFactor
-  m.userData.gain = 0.72; m.userData.stay = 0.46
+  m.userData.gain = 0.72; m.userData.stay = 0.46; m.userData.ready = pictured
   return m
 }

@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu'
 import { Fn, If, Loop, attribute, cameraViewMatrix, directPointLight, uniform, uniformArray, mix, color, float, length, normalWorld, positionLocal, positionView, positionWorld, pow, renderGroup, texture, vec3, vec4 } from 'three/tsl'
-import { SIZE, grain, rand } from './grain.js'
+import { SIZE, grown, had, rand } from './grain.js'
 
 /** A setting that everything reads. It goes to the graphics chip once a picture, instead of once for every object in it. */
 export const shared = (v) => uniform(v).setGroup(renderGroup), sharedList = (v, type) => uniformArray(v, type).setGroup(renderGroup)
@@ -64,7 +64,7 @@ const mats = new Map()
 export function mat(name, day, dark, { push, ...opt } = {}) {
   if (!mats.has(name)) {
     const m = new THREE.MeshStandardNodeMaterial({ roughness: 0.72, metalness: 0.05, ...opt })
-    m.colorNode = themed(day, dark)
+    m.colorNode = mix(uniform(new THREE.Color(day)), uniform(new THREE.Color(dark)), night)
     if (push) m.positionNode = pushed()
     mats.set(name, m)
   }
@@ -128,12 +128,10 @@ function picture(d) {
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = +(new URLSearchParams(location.search).get('aniso') ?? 2); t.needsUpdate = true
   return t
 }
-let softTex = null, rippleTex = null
-const makeSoft = () => picture(grain('soft'))
-const makeRipple = () => picture(grain('ripple'))
+let softTex = null
+const makeSoft = () => picture(had('soft') ?? new Uint8Array(SIZE * SIZE * 4))
 /** Four sizes at once, each 0 to 1: 8, 16, 32 and 64 cells across one repeat. */
 const cold = new URLSearchParams(location.search).has('cold') ? Math.random() * 1e-5 : 0 // design check: a fresh set of shaders, as on a first visit
 export const soft = (at) => texture((softTex ??= makeSoft()), cold ? at.add(cold) : at)
 /** Water: slope in x and y (0.5 is flat), then height. */
-export const ripple = (at) => texture((rippleTex ??= makeRipple()), at)
-export async function prepareKit(step) { softTex ??= makeSoft(); await step(); rippleTex ??= makeRipple() }
+export async function prepareKit() { softTex ??= makeSoft(); if (softTex.image.data !== had('soft')) { softTex.image.data = await grown('soft'); softTex.needsUpdate = true } }
