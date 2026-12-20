@@ -3,7 +3,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { getMessages, setRequestLocale } from "next-intl/server";
 import { Locale } from "@/i18n/routing";
 import { canalContext } from "@/canal/content";
-import { streetMapDirectory } from "@/canal/pages";
+import { streetMapDirectory, streetMapNames } from "@/canal/pages";
 import { canalMeta } from "@/canal/meta";
 import { CanalShell } from "@/canal/CanalShell";
 import { StreetMap } from "@/canal/StreetMap";
@@ -30,7 +30,7 @@ export default async function BridgesPage({ params }: Props) {
       <main id="main">
         <section className="streetmap" aria-label={c.M.bridges.title}>
           <NextIntlClientProvider messages={await getMessages()}>
-            <StreetMap loading={c.M.bridges.loadingMap} />
+            <StreetMap loading={c.M.bridges.loadingMap} names={streetMapNames(c)} />
           </NextIntlClientProvider>
           <a className="line small to3d" href={c.p("/#map")}>
             {c.L.seeIn3d}

@@ -223,6 +223,7 @@
     "vesselAntennaNumber": "Antenne {number}",
     "secondsAgo": "il y a {seconds}s",
     "closures": "Fermetures",
+    "railwayBridge": "CP {number} (pont ferroviaire)",
     "groupPinLabel": "{count} ponts : {list}. Zoomez pour les séparer.",
     "groupPinLabelOneCrossing": "{count} ponts au même passage : {list}. Afficher la liste.",
     "groupCardZoomHint": "Cliquez pour zoomer",

@@ -106,6 +106,11 @@ export interface Bridge {
   responsibleVesselMmsis: number[];
 }
 
+export interface BridgeNames {
+  bridges: Record<string, string>;
+  regions: Record<string, string>;
+}
+
 // Region with bridges for RegionCards
 export interface Region {
   id: string;

@@ -33,8 +33,24 @@ import {
   typo,
   welland,
 } from "./content";
+import { getBridgeEditorial } from "@/content/bridges";
+import type { BridgeNames } from "@/lib/bridges";
+import { BRIDGE_SLUGS } from "@/lib/bridgeSlugs";
 
 const tight = (html: string) => (Math.max(...html.replace(/<[^>]+>/g, " ").split(/[\s\-/]+/).map((w) => w.length)) >= 12 ? ' class="tight"' : "");
+
+export function streetMapNames(c: Ctx): BridgeNames | undefined {
+  if (c.locale === "en") return undefined;
+  const railway = (number: string) => fill(c.M.bridges.railwayBridge, { number });
+  const bridges: Record<string, string> = { K_CPRailwayBridgeA: railway("7A"), K_CPRailwayBridgeB: railway("7B") };
+  for (const [id, { slug }] of Object.entries(BRIDGE_SLUGS)) {
+    const at = getBridgeEditorial(slug, c.locale);
+    if (!at) continue;
+    if (at.spans) for (const { apiId, label } of at.spans) bridges[apiId] = `${at.name} (${label.charAt(0).toLocaleLowerCase(c.locale)}${label.slice(1)})`;
+    else bridges[id] = at.name;
+  }
+  return { bridges, regions: Object.fromEntries(REGION_PAGE_ORDER.map((r) => [r, regionName(c, r)])) };
+}
 
 export function streetMapDirectory(c: Ctx) {
   const { M, p } = c;

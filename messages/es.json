@@ -223,6 +223,7 @@
     "vesselAntennaNumber": "Antena {number}",
     "secondsAgo": "hace {seconds}s",
     "closures": "Cierres",
+    "railwayBridge": "CP {number} (puente ferroviario)",
     "groupPinLabel": "{count} puentes: {list}. Acerca el mapa para separarlos.",
     "groupPinLabelOneCrossing": "{count} puentes en el mismo cruce: {list}. Mostrar la lista.",
     "groupCardZoomHint": "Haz clic para acercar",

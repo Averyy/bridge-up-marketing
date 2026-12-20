@@ -223,6 +223,7 @@
     "vesselAntennaNumber": "Antenna {number}",
     "secondsAgo": "{seconds}s ago",
     "closures": "Closures",
+    "railwayBridge": "CP Railway Bridge {number}",
     "groupPinLabel": "{count} bridges: {list}. Zoom in to separate them.",
     "groupPinLabelOneCrossing": "{count} bridges at one crossing: {list}. Show the list.",
     "groupCardZoomHint": "Click to zoom in",

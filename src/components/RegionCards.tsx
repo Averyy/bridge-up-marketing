@@ -141,6 +141,7 @@ export function RegionCards({
           <ul className="relative space-y-2">
             {area.bridges.map((bridge, j) => {
               const statusColors = getStatusColors(bridge.status, isGlass);
+              const label = getStatusLabel(bridge.status);
               return (
                 <li
                   key={j}
@@ -148,9 +149,9 @@ export function RegionCards({
                 >
                   <span className="truncate min-w-0">{bridge.name}</span>
                   <span
-                    className={`flex-shrink-0 px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wide ${statusColors.bg} ${statusColors.text}`}
+                    className={`flex-shrink-0 px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wide ${label.length > 14 ? "w-min text-center leading-tight" : ""} ${statusColors.bg} ${statusColors.text}`}
                   >
-                    {getStatusLabel(bridge.status)}
+                    {label}
                   </span>
                 </li>
               );
